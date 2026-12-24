@@ -17,6 +17,12 @@ const CR = [
   ["Capai Net Worth $3T", () => worth() >= 3e12, 1e11],
   ["Raja Lelang", () => S.stat.menang >= 100, 5e7],
   ["Juragan Sejati", () => S.veh >= 8, 1e10],
+  ["Kurator Museum", () => (S.musLv || 0) >= 3, 2e10],
+  ["Tiga Menit Kilat", () => (S.stat.cepat || 0) >= 3, 5e10],
+  ["Juara Akhir Pekan", () => (S.stat.pekan || 0) >= 1, 1e11],
+  ["Menangi Bidding War", () => (S.stat.war || 0) >= 1, 2e11],
+  ["Kolektor 5 Set Lengkap", () => SETS.filter(lengkap).length >= 5, 5e11],
+  ["Takhta Prestise 3", () => (S.pres || 0) >= 3, 1e12],
 ];
 const cerita = () => {
   const c = CR[S.bab];
@@ -65,6 +71,21 @@ const kartuKol = () =>
     .join(
       ", ",
     )}. Naikkan harganya di etalase. Berganti tiap 2 menit.</small></div>`;
+const papanRekor = () => {
+  const lb = bacaRekorLokal();
+  return (
+    `<h2>Papan rekor lokal & skor pemain</h2><div class="c"><div class="row"><div><b>Skor kamu sekarang: ${skorPemain()}</b><small>Dihitung dari kekayaan, prestise, index venue, museum, kemenangan, dan pencapaian.</small></div>${btn("rekor", "Simpan skor", 0, "s")}</div>` +
+    (lb.length
+      ? lb
+          .map(
+            (x, j) =>
+              `<div class="row"><small>#${j + 1} • ${waktuLokal(x.t)} • Prestise ${x.pres} • Index ${x.idx} venue • ${x.alasan || "-"}</small><b>${x.skor} <small>(${$(x.worth)})</small></b></div>`,
+          )
+          .join("")
+      : "<small>Belum ada rekor. Skor otomatis tercatat saat prestise/reset, atau tekan Simpan skor.</small>") +
+    "</div>"
+  );
+};
 const statistik = () =>
   `<h2>Statistik</h2><div class="c">${[
     ["Barang termahal", S.rec.topN + " (" + $(S.rec.top) + ")"],
@@ -74,11 +95,28 @@ const statistik = () =>
       (S.rec.untung < 0 ? "−" : "+") + $(Math.abs(S.rec.untung)),
     ],
     ["Lelang dimenangkan", S.stat.menang],
+    ["Lelang cepat dimenangkan", S.stat.cepat || 0],
+    ["Lelang akhir pekan dimenangkan", S.stat.pekan || 0],
+    ["Bidding war dimenangkan", S.stat.war || 0],
     ["Bos dikalahkan", S.bos],
     ["Barang terjual di etalase", S.stat.jual],
+    ["Brankas dibuka", S.stat.brankas || 0],
+    ["Index venue lengkap", V.filter((v, k) => found(k) == v.l.length).length + "/" + V.length],
+    ["Museum", "Lv " + (S.musLv || 0) + " • " + S.museum.length + "/" + museumCap() + " barang"],
+    ["Tier prestise", S.pres + "× • " + tierPrestise().n],
+    ["Skor pemain", skorPemain()],
   ]
     .map(([n, v]) => `<div class="row"><small>${n}</small><b>${v}</b></div>`)
     .join("")}</div>`;
+const kartuPrestise = () => {
+  const tp = tierPrestise(),
+    w = worth(),
+    tgt = target();
+  return (
+    `<div class="c"><div class="row"><div><b>👑 Prestise ${S.pres} — ${tp.n}</b><small>Skor pemain: ${skorPemain()}</small></div>${btn("prestige", "Prestige", w < tgt)}</div><small>Bonus jual total +${Math.round(((1 + 0.25 * S.pres) * jualTierMu() - 1) * 100)}%, bonus luck tier +${Math.round(luckTier() * 100)}%, museum tier ×${museumTierMu().toFixed(2)}. Target kekayaan prestise berikutnya ${$(tgt)} (sekarang ${$(w)}). ${tp.next ? "Tier berikutnya: <b>" + tp.next.n + "</b> (" + tp.next.min + "× prestise) — " + tp.next.d : "Sudah di tier tertinggi saat ini."}</small>${meter(Math.min(100, (w / tgt) * 100))}<small>Prestise mengulang uang ke $300, tetapi Index, pencapaian, gavel, kendaraan, perlengkapan, koin, rekor, bab cerita, level museum, dan preferensi tetap.</small></div>` +
+    `<div class="c"><b>Tingkatan prestise</b>${TIER_PRESTISE.map((t) => `<div class="row"><small>${t.min === 0 ? "Tanpa prestise" : t.min + "× prestise"} • ${t.n} — ${t.d}</small>${(S.pres || 0) >= t.min ? "<small>✔</small>" : ""}</div>`).join("")}</div>`
+  );
+};
 function catat(got, untung) {
   S.rec.untung += untung;
   got.forEach((i) => {

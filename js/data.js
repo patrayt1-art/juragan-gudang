@@ -36,6 +36,12 @@ const M = [
   ["Aurora", 40, 0.15],
   ["Naga", 60, 0.08],
   ["Abadi", 80, 0.06],
+  ["Perunggu", 2, 3],
+  ["Sutra", 3.5, 1.8],
+  ["Meteor", 22, 0.35],
+  ["Gempa", 35, 0.2],
+  ["Bintang", 55, 0.09],
+  ["Kosmik", 90, 0.07],
 ];
 const GV = [
   ["Gavel Kayu", "#a9784f", [], 0],
@@ -48,6 +54,8 @@ const GV = [
   ["Gavel Kristal", "#4fc3d9", [19, 20], 6],
   ["Gavel Naga", "#c0392b", [22, 12], 12],
   ["Gavel Abadi", "#e0b020", [23, 21, 18], 16],
+  ["Gavel Bintang", "#f5d76e", [26, 28], 20],
+  ["Gavel Waktu", "#7f8cff", [25, 27, 29], 25],
 ];
 
 const EQ = [
@@ -179,6 +187,23 @@ const V = [
     );
     V[k].l = l;
   });
+// 4 venue baru (index 16-19), 48 barang unik per venue (8 per tier rarity)
+[
+  ["🛸", "Dermaga Alien", 1.5e13, "Kabel Alien,Panel Rusak,Baut Meteor,Antena Bengkok,Kaleng Oksigen,Sekrup Neon,Keping Debu,Kabel Putus,Lampu Ion,Kotak Sinyal,Baterai Plasma,Senter UFO,Piring Logam,Radio Kosmos,Selubung Kaca,Pemindai Sederhana,Kristal Ion,Inti Reaktor,Blaster Mini,Helm Kru,Modul Rusak,Kompas Bintang,Penghasil Cahaya,Sarung Tangan Nebula,Mesin Warp,Chip Kesadaran,Drone Pengintai,Piring Terbang,Roket Ion,Perisai Energi,Mata Laser,Rekaman Bintang,Inti Bintang,Mahkota Alien,Meriam Plasma,Mesin Waktu Mini,Kristal Kehidupan,Helm Komandan,Piring Induk,Bom Anti Materi,Jantung Galaksi,Takhta Alien,Inti Lubang Hitam,Mahkota Kosmik,Data Peradaban,Kunci Dimensi,Bintang Hidup,Obelisk Bintang"],
+  ["🧪", "Laboratorium Alkimia", 7e13, "Botol Pecah,Kertas Resep,Arang Sisa,Tabung Kosong,Sendok Logam,Kain Saring,Kayu Bakar,Abu Sisa,Ramuan Hijau,Ramuan Biru,Kaca Ukur,Pembakar Kecil,Buku Resep,Botol Racun,Cairan Lengket,Serbuk Ajaib,Elixir Merah,Batu Filosof,Uap Emas,Masker Gas,Kuali Tua,Bunga Langka,Jamu Kuat,Serbuk Kilau,Elixir Emas,Kristal Alkimia,Katalis Ajaib,Tungku Suci,Ekstrak Naga,Air Kehidupan,Permata Racik,Ramuan Terlarang,Batu Kebijaksanaan,Elixir Abadi,Cawan Suci,Inti Alkimia,Reaktor Emas,Formula Kuno,Permata Pandangan,Panci Kramat,Air Keabadian,Batu Akik Semesta,Elixir Kosmik,Cawan Takdir,Inti Emerald,Formula Penciptaan,Kristal Keabadian,Mahkota Alkimia"],
+  ["🏯", "Istana Naga Langit", 3e14, "Genteng Pecah,Papan Nama,Lonceng Retak,Kipas Bambu,Tali Sutra,Lentera Rusak,Bata Merah,Bambu Runcing,Vas Porselen,Sepatu Sutra,Kipas Lipat,Lampu Kertas,Payung Merah,Topeng Bambu,Buku Sejarah,Guci Kecil,Pedang Samurai,Kimono Sutra,Topeng Oni,Gamelan Mini,Keris Naga,Kipas Bulu,Kaligrafi Emas,Hio Harum,Naskah Naga,Pedang Langit,Mahkota Perak,Perisai Bambu,Perahu Kertas,Pilar Giok,Meriam Bambu,Permadani Emas,Sisik Naga,Mahkota Naga,Pedang Naga Langit,Inti Giok,Bulu Merak Emas,Lonceng Kuil,Cermin Ajaib,Tombak Naga,Inti Naga,Takhta Langit,Permata Naga,Hati Naga,Mahkota Kaisar,Naga Emas Mini,Kristal Langit,Gerbang Naga"],
+  ["♾️", "Menara Keabadian", 2e15, "Batu Retak,Serpihan Kaca,Pasir Waktu,Kabel Lama,Roda Gigi,Kunci Karat,Buku Kosong,Lilin Habis,Jam Pasir,Kompas Kuno,Cermin Waktu,Buku Harian,Kunci Perak,Baterai Lama,Roda Kayu,Pena Emas,Batu Waktu,Jam Saku,Peta Bintang,Teropong Kuno,Kunci Gerbang,Prisma Waktu,Buku Ramalan,Lensa Waktu,Kristal Waktu,Mesin Jam,Kubah Bintang,Pedang Waktu,Permata Takdir,Menara Mini,Cermin Takdir,Roda Waktu,Inti Waktu,Jam Kosmik,Mahkota Waktu,Kunci Keabadian,Gerbang Bintang,Bintang Jatuh,Batu Keabadian,Takhta Waktu,Inti Keabadian,Mahkota Semesta,Jam Akhir Zaman,Kunci Semesta,Kristal Takdir,Singgasana Bintang,Hati Semesta,Obor Keabadian"]
+].forEach(([e, n, need, names]) => {
+  V.push({
+    e,
+    n,
+    need,
+    start: need / 10,
+    base: need / 60,
+    w: [8, 20, 30, 25, 13, 4],
+    l: names.split(","),
+  });
+});
 const UP = [
   ["luck", "Latihan base luck", "+5% base luck", 1000, 20],
   ["truck", "Rak gudang", "Gudang +5 slot", 200, 12],
@@ -211,6 +236,8 @@ const MS = [
   ["menang", "Menangkan 3 lelang", 3],
   ["jual", "Jual 5 barang di etalase", 5],
   ["kirim", "Kirim 1 pesanan", 1],
+  ["cepat", "Menangkan 1 lelang cepat", 1],
+  ["brankas", "Buka 1 brankas", 1],
 ];
 const AC = [
   ["Lelang pertama", (s) => s.stat.menang >= 1, 100],
@@ -222,4 +249,18 @@ const AC = [
   ["Kolektor Berjaya", (s) => Object.keys(s.ach || {}).length >= 7, 1e7],
   ["Prestise Pertama", (s) => s.pres >= 1, 1e6],
   ["Penakluk Bos", (s) => s.bos >= 10, 2e7],
+  ["Menangkan Lelang Cepat", (s) => s.stat.cepat >= 1, 4000],
+  ["Juara Akhir Pekan", (s) => s.stat.pekan >= 1, 40000],
+  ["Bidding War Pertama", (s) => s.stat.war >= 1, 150000],
+  ["Kurator Museum Lv3", (s) => (s.musLv || 0) >= 3, 750000],
+  ["Prestise Tingkat 3", (s) => s.pres >= 3, 5e7],
+  ["Kolektor Mutasi 90×", (s) => s.rec.mut >= 90, 2e9],
+  ["Index 10 Venue Lengkap", (s) => V.filter((v, k) => found(k) == v.l.length).length >= 10, 5e10],
+  ["Museum Lv5", (s) => (s.musLv || 0) >= 5, 1e8],
+  ["Museum Lv10", (s) => (s.musLv || 0) >= 10, 1e11],
+  ["Kolektor 4 Set Lengkap", (s) => SETS.filter(lengkap).length >= 4, 2e10],
+  ["Prestise Tingkat 5", (s) => s.pres >= 5, 1e12],
+  ["Index 16 Venue Lengkap", (s) => V.filter((v, k) => found(k) == v.l.length).length >= 16, 1e13],
+  ["Kekayaan Kuadriliun", (s) => worth() >= 1e15, 1e13],
+  ["Juragan Abadi", (s) => (s.pres || 0) >= 5 && (s.musLv || 0) >= 5, 5e12],
 ];

@@ -67,8 +67,44 @@ function peringatanDana(k, pol, c) {
 }
 let dialogAktif = 0;
 
+const THEME_N = ["Otomatis", "Terang", "Gelap"];
+function applyTheme() {
+  const root = document.documentElement,
+    t = S.theme || 0;
+  if (t === 1) {
+    root.dataset.theme = "light";
+    root.style.colorScheme = "light";
+  } else if (t === 2) {
+    root.dataset.theme = "dark";
+    root.style.colorScheme = "dark";
+  } else {
+    delete root.dataset.theme;
+    root.style.colorScheme = "";
+  }
+}
+const waktuLokal = (t) => {
+  try {
+    const d = new Date(t);
+    return (
+      d.toLocaleDateString("id-ID", { day: "2-digit", month: "short" }) +
+      " " +
+      d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
+    );
+  } catch (e) {
+    return new Date(t).toLocaleString();
+  }
+};
+
 const price = (x) =>
   Math.ceil(A.lead ? A.bid * x + 1 : A.bid * (x > 1.2 ? x : 1));
 
 const extra = () =>
-  `<div class="c">${btn("mute", S.mute ? "🔇 Suara mati" : "🔊 Suara nyala", 0, "s")}</div><div class="c"><b>Pindahkan progres</b><textarea id="kode" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Kode save" placeholder="Tempel kode save di sini">${esc(kode)}</textarea><div class="row">${btn("ekspor", "Buat kode")}${btn("impor", "Muat kode", 0, "s")}</div><small>Kode memuat uang, gudang, etalase, index, kendaraan, pencapaian, dan prestise. Kode tidak valid ditolak tanpa mengubah progres. Memuat kode akan menimpa progres sekarang.</small></div>`;
+  `<div class="c"><b>⚙️ Pengaturan</b><small>Tema: ${THEME_N[S.theme || 0]}${(S.theme || 0) === 0 ? " (ikuti mode sistem)" : ""} • Suara: ${S.mute ? "mati" : "nyala"} • Getar: ${S.vib === 0 ? "mati" : "nyala"}</small><div class="row">${btn("tema", "🎨 Tema: " + THEME_N[S.theme || 0], 0, "s")}${btn("mute", S.mute ? "🔇 Suara mati" : "🔊 Suara nyala", 0, "s")}${btn("vib", S.vib === 0 ? "📴 Getar mati" : "📳 Getar nyala", 0, "s")}</div><small>Mode Otomatis mengikuti tema terang/gelap perangkat. Animasi angka uang naik aktif saat pemasukan.</small></div>` +
+  `<div class="c"><b>💾 Backup otomatis (5 slot)</b><small>Save dibackup berkala (paling cepat tiap 60 detik saat berubah) dan sebelum impor, prestise, atau reset. Slot 1 paling baru.</small><div class="row">${btn("backup", "Buat backup sekarang", 0, "s")}</div>${daftarBackup()
+    .map(
+      (b) =>
+        `<div class="row backup-row"><small>Slot ${b.slot} • ${waktuLokal(b.t)} • ${$(b.cash)} • Prestise ${b.pres}${b.musLv ? " • Museum Lv" + b.musLv : ""}</small>${btn("pulihkan:" + b.slot, "Pulihkan", 0, "s")}</div>`,
+    )
+    .join("") || "<small>Belum ada backup tersimpan. Tekan tombol di atas untuk membuatnya sekarang.</small>"}</div>` +
+  `<div class="c"><b>☁️ Sinkron opsional (aman)</b><small id="syncStatus" role="status">${esc(statusSyncTeks())}</small><input id="syncUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" aria-label="URL endpoint sinkron" placeholder="https://backend-kamu/sync" value="${esc(bacaSyncCfg().url)}"><div class="row">${btn("syncSimpan", "Simpan & Sinkron")}${btn("syncUlang", "Sinkron ulang", 0, "s")}</div><small>Opsional, tanpa backend game tetap lokal dan tidak error. Bila URL diisi, data dikirim POST JSON saat online; gagal/timeout tidak mengubah save.</small></div>` +
+  `<div class="c"><b>📦 Pindahkan progres</b><textarea id="kode" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Kode save" placeholder="Tempel kode save di sini">${esc(kode)}</textarea><div class="row">${btn("ekspor", "Buat kode")}${btn("impor", "Muat kode", 0, "s")}</div><small>Kode memuat uang, gudang, etalase, index, kendaraan, pencapaian, prestise, museum, dan preferensi. Kode tidak valid ditolak tanpa mengubah progres. Memuat kode akan menimpa progres sekarang (backup dibuat otomatis).</small></div>`;

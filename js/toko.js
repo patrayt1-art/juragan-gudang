@@ -1,7 +1,55 @@
 /* TOKO & ETALASE
  * Penjualan, pengecekan hadiah/pencapaian, pajang otomatis,
- * dan tick pembeli etalase.
+ * harga pasar per jam, event diskon berkala, dan tick pembeli etalase.
  */
+
+function seedSlot(n) {
+  let x = (Math.imul((n | 0) ^ 0x9e3779b9, 2654435761) >>> 0) || 1;
+  x ^= x >>> 15;
+  x = Math.imul(x, 2246822519) >>> 0;
+  x ^= x >>> 13;
+  x = Math.imul(x, 3266489917) >>> 0;
+  x ^= x >>> 16;
+  return x >>> 0;
+}
+// Harga pasar berubah tiap jam (0.85× – 1.30×)
+function hargaPasar() {
+  const slot = Math.floor(Date.now() / 3600000),
+    x = seedSlot(slot) % 100;
+  return 0.85 + (x / 100) * 0.45;
+}
+const sisaJam = () => 3600000 - (Date.now() % 3600000);
+const EVENT_DISKON = [
+  { id: "none", n: "Tanpa event diskon", d: "Harga normal." },
+  { id: "gacha", n: "Diskon Gacha 20%", d: "Biaya gacha hemat 20% koin." },
+  { id: "museum", n: "Diskon Museum 25%", d: "Biaya upgrade museum hemat 25%." },
+  { id: "bengkel", n: "Diskon Bengkel 20%", d: "Biaya upgrade bengkel hemat 20%." },
+];
+// Event diskon berkala tiap 20 menit (deterministik, tetap jalan offline)
+function eventDiskon() {
+  const slot = Math.floor(Date.now() / 1200000),
+    idx = seedSlot(slot + 77) % EVENT_DISKON.length,
+    e = EVENT_DISKON[idx],
+    sisa = 1200000 - (Date.now() % 1200000);
+  return { ...e, sisa, menit: Math.max(1, Math.ceil(sisa / 60000)) };
+}
+function biayaUpgrade(id) {
+  const up = UP.find((u) => u[0] == id);
+  if (!up) return Infinity;
+  const lv = S[id] || 0,
+    d = eventDiskon().id === "bengkel" ? 0.8 : 1;
+  return Math.round(up[3] * 4 ** lv * d);
+}
+function kartuPasar() {
+  const p = hargaPasar(),
+    pct = Math.round((p - 1) * 100),
+    mnt = Math.max(1, Math.ceil(sisaJam() / 60000)),
+    ev = eventDiskon();
+  return (
+    `<div class="c"><div class="row"><b>📈 Harga pasar: ${pct >= 0 ? "+" : ""}${pct}%</b><small>berganti tiap jam • ${mnt} mnt lagi</small></div><small>Pembeli etalase membayar ${pct >= 0 ? "lebih tinggi" : "lebih rendah"} ${Math.abs(pct)}% dari biasanya. Total bonus penjualanmu saat ini ×${(bonus() * p).toFixed(2)} (termasuk diskon event & tier).</small></div>` +
+    `<div class="c"><div class="row"><b>🏷️ ${ev.id == "none" ? ev.n : ev.n}</b><small>${ev.id == "none" ? "acak tiap 20 menit" : "sisa " + ev.menit + " menit"}</small></div><small>${ev.d} Event berganti otomatis tiap 20 menit dan tetap dihitung saat offline.</small></div>`
+  );
+}
 
 function sell(i, p) {
   if (!i || i.lk || i.s || i.palsu) {
@@ -51,6 +99,7 @@ setInterval(() => {
       i.v *
       (vip ? rnd(1.8, 2.8) : rnd(0.85, 1.5)) *
       bonus() *
+      hargaPasar() *
       (kol()[1].includes(i.m) ? 1.4 : 1);
   if (vip && i.p <= will) {
     i.p = Math.round(will);

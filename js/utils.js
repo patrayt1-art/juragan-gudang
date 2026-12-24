@@ -50,23 +50,25 @@ const bonus = () =>
     0.03 * (lvl() - 1) +
     (ev() == 1 ? 0.2 : 0) +
     0.08 * SETS.filter(lengkap).length) *
-  (1 + 0.25 * S.pres);
+  (1 + 0.25 * S.pres) *
+  jualTierMu();
 function daily() {
   const d = new Date().toDateString();
   if (S.day?.d != d) S.day = { d, base: { ...S.stat }, got: {} };
 }
-function item(k) {
-  const v = V[k],
-    r = pick(
-      v.w.map((w, j) => (j > 1 ? w * (1 + buff("langka")) * luck() : w)),
-    ),
-    b = any(v.l.filter((n, j) => Math.floor((j * 6) / v.l.length) == r));
+function item(k, minR = 0, mutBoost = 0) {
+  const v = V[k];
+  let r = pick(
+    v.w.map((w, j) => (j > 1 ? w * (1 + buff("langka")) * luck() : w)),
+  );
+  if (r < minR) r = minR;
+  const b = any(v.l.filter((n, j) => Math.floor((j * 6) / v.l.length) == r));
   const m = pick(
     M.map(
       (x, j) =>
         x[2] *
         (x[1] > 1
-          ? (1 + S.hoki * 0.35) *
+          ? (1 + S.hoki * 0.35 + mutBoost) *
             (ev() == 0 ? 2 : 1) *
             (1 + buff("mutasi")) *
             luck()

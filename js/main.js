@@ -1,7 +1,20 @@
 /* MAIN
- * Autosave, simpan saat tab disembunyikan/keluar, dan render pertama.
+ * Tema awal, reset animasi uang, autosave, simpan saat tab
+ * disembunyikan/keluar, dan render pertama.
  */
 
+resetTampilUang();
+applyTheme();
+if (typeof matchMedia === "function") {
+  try {
+    matchMedia("(prefers-color-scheme: dark)").addEventListener?.(
+      "change",
+      () => {
+        if ((S.theme || 0) === 0) applyTheme();
+      },
+    );
+  } catch (e) {}
+}
 setInterval(() => {
   if (!document.hidden) simpan("autosave");
 }, 5000);

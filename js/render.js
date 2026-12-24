@@ -8,11 +8,16 @@ function render() {
     next = V.find((v) => v.need > w);
   let h = `<div class="row top"><h1>🔨 Juragan Gudang</h1><div class="saldo"><b id="cash" aria-label="Uang tunai">${$(S.cash)}</b><small>Net Worth <span id="worth">${$(w)}</span></small><small>🪙 ${S.koin} koin</small><span class="save-badge" id="sv" role="status" aria-live="polite">Menyiapkan…</span></div></div>${next ? meter((w / next.need) * 100) + `<small>${next.e} ${next.n} terbuka di ${$(next.need)}</small>` : ""}`;
   if (trip) {
-    h += `<div class="c"><b>Menuju ${trip.p == 2 ? "lelang bos" : trip.p ? "lelang polisi" : V[trip.k].n}</b><div id="road" style="font-size:32px;transform:scaleX(-1);text-align:right">${VH[S.veh][0]}</div>${meter(0, "jalan")}</div>`;
+    h += `<div class="c"><b>Menuju ${trip.p == 2 ? "lelang bos" : trip.p ? "lelang polisi" : V[trip.k].n}${trip.mode ? " · " + MODE_LELANG[trip.mode].n : ""}</b><div id="road" style="font-size:32px;transform:scaleX(-1);text-align:right">${VH[S.veh][0]}</div>${meter(0, "jalan")}</div>`;
   } else if (A) {
-    h += `<h2>${A.v.e} ${A.v.n}</h2><div class="c" style="border-left:8px solid ${GV[A.g][1]}"><b>🔨 ${GV[A.g][0]}</b><small>${isiGavel(A.g)}</small><small>🪙 ${A.koin} koin di gudang ini</small></div><div class="door">${A.lead ? A.lead + " memimpin" : "Tawaran awal"}<b>${$(A.bid)}</b></div>${meter(A.t * 2, "t")}
-  <div class="row">${btn("bid:1.1", "Tawar " + $(price(1.1)), A.lead == "Kamu" || price(1.1) > S.cash)}${btn("bid:1.35", "Gertak " + $(price(1.35)), A.lead == "Kamu" || price(1.35) > S.cash)}${btn("skip", "Mundur", 0, "s")}</div><div class="c"><b>Tawar otomatis sampai ${$(A.max)}</b><div class="row">${btn("batas:0.75", "−", 0, "s")}${btn("batas:1.5", "+", 0, "s")}${btn("auto", A.on ? "Matikan" : "Nyalakan")}</div></div>
-  <div class="c">${A.rivals.map((r) => `<small>${r.n}: ${r.s}</small>`).join("")}</div>
+    const md = MODE_LELANG[A.mode] || MODE_LELANG.normal;
+    h += `<h2>${A.v.e} ${A.v.n} <small class="pill">${md.n}</small></h2><div class="c" style="border-left:8px solid ${GV[A.g][1]}"><b>🔨 ${GV[A.g][0]}</b><small>${isiGavel(A.g)}</small><small>🪙 ${A.koin} koin di gudang ini • ${md.info}${A.bonus ? " Bonus tunai jika menang: " + $(A.bonus) + "." : ""}</small></div><div class="door">${A.lead ? esc(A.lead) + " memimpin" : "Tawaran awal"}<b>${$(A.bid)}</b></div>${meter((A.t / A.tMax) * 100, "t")}<small id="timerTeks">${Math.max(0, Math.ceil(A.t / 1000))} detik tersisa</small>
+  <div class="row">${btn("bid:1.1", "Tawar " + $(price(1.1)), A.lead == "Kamu" || price(1.1) > S.cash)}${btn("bid:1.35", "Gertak " + $(price(1.35)), A.lead == "Kamu" || price(1.35) > S.cash)}${btn("skip", "Mundur", 0, "s")}</div><div class="c"><b>Tawar otomatis sampai ${$(A.max)}</b><small>Aktif saat sisa waktu ≤60% dan rival memimpin.</small><div class="row">${btn("batas:0.75", "−", 0, "s")}${btn("batas:1.5", "+", 0, "s")}${btn("auto", A.on ? "Matikan" : "Nyalakan")}</div></div>
+  ${A.war?.active ? `<div class="c war-box"><b>⚔️ Bidding War!</b><small>Rival saling menawar lebih agresif sampai sekitar ${$(A.war.target)}. Tawaran terbaru:</small><div class="war-log">${A.war.log.slice(-4).map((l, n) => `<div class="war-line" style="animation-delay:${n * 0.05}s">${l.war ? "" : "🔨 "}${esc(l.who)}${l.bid ? " — <b>" + $(l.bid) + "</b>" : ""}</div>`).join("")}</div></div>` : ""}
+  <div class="c">${A.rivals.map((r) => {
+    const anyar = r.last && r.lastT && Date.now() - r.lastT < 1400;
+    return `<div class="rival-row ${anyar ? "bid-now" : ""}"><small>${esc(r.n)}: ${esc(r.s)}</small>${anyar ? `<span class="rival-bid">+${$(r.last)}</span>` : ""}</div>`;
+  }).join("")}</div>
   ${A.items.some((i) => i.g) ? '<div class="c"><b>✨ Ada kilau gavel di dalam gudang ini!</b></div>' : ""}
   <div class="c">Terlihat dari pintu (${A.items.length} barang):${A.items
     .slice(0, 2 + S.mata)
@@ -41,7 +46,7 @@ function render() {
       const tile = (a, e, n, sub, off) =>
           `<button class="s" data-a="${a}" ${off ? "disabled" : ""} style="min-height:96px"><span style="font-size:26px">${e}</span><br>${n}<br><span style="font-size:11px;font-weight:400">${sub}</span></button>`,
         pk = V.filter((v) => w >= v.need).length - 1;
-      h += `<small>${EV[ev()]}. Kendaraanmu ${VH[S.veh][0]}, ketuk tujuan.</small><div class="row" style="margin:6px 0">${["Kota", "Petualangan", "Angkasa"].map((n, x) => btn("wil:" + x, n, 0, x == wil ? "" : "s")).join("")}</div><div class="c" id="gavelBox" tabindex="-1"><b>🔨 Pilih gavel</b><div class="row" role="group" aria-label="Pilih gavel" style="justify-content:flex-start">${GV.map(
+      h += `<small>${EV[ev()]}. Kendaraanmu ${VH[S.veh][0]}, ketuk tujuan.</small><div class="row" style="margin:6px 0">${["Kota", "Petualangan", "Angkasa", "Kosmik"].map((n, x) => btn("wil:" + x, n, 0, x == wil ? "" : "s")).join("")}</div><div class="c"><b>🎮 Mode lelang</b><div class="row">${["normal", "cepat", "pekan"].map((m) => btn("mode:" + m, m == "normal" ? "Biasa" : m == "cepat" ? "⚡ Cepat" : "🎉 Akhir Pekan", m == "pekan" && !akhirPekan(), modeLelang == m ? "" : "s")).join("")}</div><small>${MODE_LELANG[modeLelang].info}${modeLelang == "pekan" && !akhirPekan() ? " (Hanya buka Sabtu–Minggu; pilih mode lain dulu.)" : ""}</small></div><div class="c" id="gavelBox" tabindex="-1"><b>🔨 Pilih gavel</b><div class="row" role="group" aria-label="Pilih gavel" style="justify-content:flex-start">${GV.map(
         (g, n) => {
           const ada = !n || S.palu.includes(n),
             on = n == pilih;
@@ -78,6 +83,7 @@ function render() {
         h += btn("kerja", "Kerja angkut barang (+$25)");
     }
     if (view == "toko") {
+      h += kartuPasar();
       const o = S.order,
         have = S.inv.findIndex(
           (i) => i.k == o.k && i.b == o.b && !i.f && !i.palsu && !i.lk && !i.s,
@@ -99,7 +105,7 @@ function render() {
           .map((i, j) =>
             !lolos(i) || j >= batas
               ? ""
-              : `<div class="c">${tag(i)}<div class="row">${!i.lk && !i.s && !i.palsu ? btn("pajang:" + j, "Pajang", S.shelf.length >= slots()) : i.palsu ? `<span class="pill bad" style="align-self:center">Barang palsu tidak bisa dipajang</span>` : ""}${i.lk || i.s ? `<span class="pill lock" style="align-self:center">${i.lk ? "🔒 Buka kunci dulu" : "🔐 Brankas terkunci"}</span>` : ""}${i.m == 1 || i.m == 2 ? btn("cuci:" + j, "Bersihkan " + $(i.v * 0.15), S.cash < i.v * 0.15 || i.lk || i.s || i.palsu, "s") : ""}${i.r > 2 && !i.s && !i.lk && !i.palsu ? btn("pamer:" + j, "Pamerkan", S.museum.length >= 6, "s") : ""}${i.s && !i.lk ? btn("buka:" + j, "Buka " + $(i.v * 0.3), S.cash < i.v * 0.3) : ""}${i.r > 2 && i.b && !i.ok && !i.palsu && !i.lk && !i.s ? btn("cek:" + j, "Periksa " + $(i.v * 0.05), S.cash < i.v * 0.05, "s") : ""}${btn("cepat:" + j, "Jual " + (i.palsu ? "buang " : i.f ? "cepat " : "") + $(i.v * (i.f ? 0.1 : 0.6)), i.lk || i.s || i.palsu, "s")}${btn("kunci:" + j, i.lk ? "🔒 Terkunci" : "🔓 Kunci", 0, "s")}${i.b && !i.lk && !i.s && !i.palsu && !i.f && naik(i.m) && kembar(i).length >= 3 ? btn("lebur:" + j, "Lebur 3 → " + M[naik(i.m)][0]) : ""}</div></div>`,
+              : `<div class="c">${tag(i)}<div class="row">${!i.lk && !i.s && !i.palsu ? btn("pajang:" + j, "Pajang", S.shelf.length >= slots()) : i.palsu ? `<span class="pill bad" style="align-self:center">Barang palsu tidak bisa dipajang</span>` : ""}${i.lk || i.s ? `<span class="pill lock" style="align-self:center">${i.lk ? "🔒 Buka kunci dulu" : "🔐 Brankas terkunci"}</span>` : ""}${i.m == 1 || i.m == 2 ? btn("cuci:" + j, "Bersihkan " + $(i.v * 0.15), S.cash < i.v * 0.15 || i.lk || i.s || i.palsu, "s") : ""}${i.r > 2 && !i.s && !i.lk && !i.palsu ? btn("pamer:" + j, "Pamerkan", S.museum.length >= museumCap(), "s") : ""}${i.s && !i.lk ? btn("buka:" + j, "Buka " + $(i.v * 0.3), S.cash < i.v * 0.3) : ""}${i.r > 2 && i.b && !i.ok && !i.palsu && !i.lk && !i.s ? btn("cek:" + j, "Periksa " + $(i.v * 0.05), S.cash < i.v * 0.05, "s") : ""}${btn("cepat:" + j, "Jual " + (i.palsu ? "buang " : i.f ? "cepat " : "") + $(i.v * (i.f ? 0.1 : 0.6)), i.lk || i.s || i.palsu, "s")}${btn("kunci:" + j, i.lk ? "🔒 Terkunci" : "🔓 Kunci", 0, "s")}${i.b && !i.lk && !i.s && !i.palsu && !i.f && naik(i.m) && kembar(i).length >= 3 ? btn("lebur:" + j, "Lebur 3 → " + M[naik(i.m)][0]) : ""}</div></div>`,
           )
           .join("") || "<small>Kosong. Menangkan lelang dulu.</small>");
     }
@@ -131,7 +137,8 @@ function render() {
           ([n, , c], j) =>
             `<div class="c">${S.ach[j] ? "🏆" : "🔒"} <b>${n}</b><small>Hadiah ${$(c)}</small></div>`,
         ).join("") +
-        `<div class="c"><b>Prestige ${S.pres}</b><small>Di kekayaan ${$(target())} kamu bisa mulai ulang dengan bonus jual +25%. Index dan pencapaian tetap.</small>${btn("prestige", "Prestige", w < target())}</div>`;
+        kartuPrestise() +
+        papanRekor();
     }
     if (view == "gacha") h += gacha();
     if (view == "up")
@@ -140,10 +147,11 @@ function render() {
           ([e, n, c, x], j) =>
             `<div class="c row"><div><b>${e} ${n}</b><small>Gudang +${x}, lebih cepat</small></div>${btn("beli:" + j, j <= S.veh ? "Dimiliki" : $(c), j != S.veh + 1 || S.cash < c)}</div>`,
         ).join("") +
+        `<div class="c"><b>🏷️ ${eventDiskon().n}</b><small>${eventDiskon().d}${eventDiskon().id != "none" ? " Sisa " + eventDiskon().menit + " menit." : ""}</small></div>` +
         UP.map(([id, n, d, c, max]) => {
           const l = S[id],
-            p = c * 4 ** l;
-          return `<div class="c row"><div><b>${n}</b><small>${d}, level ${l}/${max}</small></div>${btn("up:" + id + ":" + p, l >= max ? "Penuh" : $(p), l >= max || S.cash < p)}</div>`;
+            p = biayaUpgrade(id);
+          return `<div class="c row"><div><b>${n}</b><small>${d}, level ${l}/${max}${eventDiskon().id == "bengkel" ? " • diskon 20%" : ""}</small></div>${btn("up:" + id + ":" + p, l >= max ? "Penuh" : $(p), l >= max || S.cash < p)}</div>`;
         }).join("") +
         `<div class="c">Daftar mutasi: ${M.slice(1)
           .map((m) => m[0] + " ×" + m[1])
@@ -171,5 +179,6 @@ function render() {
           })
           .join("")}</nav>`;
   app.innerHTML = h;
+  animasiKe(S.cash, w);
   simpan("render");
 }

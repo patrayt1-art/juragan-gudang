@@ -1,6 +1,109 @@
 /* MESIN LELANG
- * Penyelesaian lelang, mulai lelang, dan tick timer lelang.
+ * Penyelesaian lelang, mulai lelang (biasa/cepat/akhir pekan/polisi/bos),
+ * bidding war antar rival, dan tick timer lelang.
  */
+
+const akhirPekan = () => {
+  const d = new Date().getDay();
+  return d === 0 || d === 6;
+};
+const MODE_LELANG = {
+  normal: {
+    n: "Lelang Biasa",
+    dur: 50000,
+    koin: 1,
+    val: 1,
+    mut: 0,
+    minR: 0,
+    jamin: 0,
+    extra: 0,
+    minItems: 3,
+    maxItems: 6,
+    war: 0.18,
+    bonus: 0,
+    info: "",
+  },
+  cepat: {
+    n: "Lelang Cepat",
+    dur: 20000,
+    koin: 2,
+    val: 1.35,
+    mut: 0.15,
+    minR: 0,
+    jamin: 0,
+    extra: 0,
+    minItems: 3,
+    maxItems: 5,
+    war: 0.45,
+    bonus: 0.15,
+    info: "⚡ Timer 20 detik, nilai barang ×1.35, koin ×2, bonus tunai +15% dari nilai isi.",
+  },
+  pekan: {
+    n: "Lelang Akhir Pekan",
+    dur: 30000,
+    koin: 2,
+    val: 1.25,
+    mut: 0.8,
+    minR: 2,
+    jamin: 1,
+    extra: 2,
+    minItems: 4,
+    maxItems: 5,
+    war: 0.55,
+    bonus: 0.1,
+    info: "🎉 Hanya Sabtu–Minggu: 1 barang dijamin Langka+, +2 barang, 1 barang Epik+, nilai ×1.25, koin ×2, bonus tunai +10%.",
+  },
+  polisi: {
+    n: "Lelang Polisi",
+    dur: 45000,
+    koin: 1,
+    val: 1,
+    mut: 0,
+    minR: 0,
+    jamin: 0,
+    extra: 0,
+    minItems: 3,
+    maxItems: 6,
+    war: 0.3,
+    bonus: 0,
+    info: "🚓 Berisiko: nilai barang ×3, tapi banyak barang palsu.",
+  },
+  bos: {
+    n: "Lelang Bos",
+    dur: 50000,
+    koin: 1,
+    val: 1,
+    mut: 0,
+    minR: 0,
+    jamin: 0,
+    extra: 0,
+    minItems: 3,
+    maxItems: 6,
+    war: 0.35,
+    bonus: 0,
+    info: "👹 Lelang Bos: 1 barang Mitos, +20 koin, rival lebih nekat.",
+  },
+};
+
+function rivalBid(r, batas = Infinity) {
+  if (!A || !r) return false;
+  const p = Math.min(price(r.j), Math.floor(r.max), batas);
+  if (p <= A.bid) return false;
+  const naik = p - A.bid;
+  A.bid = p;
+  A.lead = r.n;
+  A.lastRival = r;
+  r.last = naik;
+  r.lastT = Date.now();
+  A.t = A.tMax;
+  if (A.war?.active) {
+    A.war.log.push({ who: r.n, bid: p });
+    if (A.war.log.length > 6) A.war.log.shift();
+  }
+  bunyi(150);
+  render();
+  return true;
+}
 
 function finish() {
   const x = A;
@@ -23,6 +126,9 @@ function finish() {
     room = Math.max(0, cap() - S.inv.length);
   let baru = 0;
   S.stat.menang++;
+  if (x.mode === "cepat") S.stat.cepat++;
+  if (x.mode === "pekan") S.stat.pekan++;
+  if (x.war?.active) S.stat.war++;
   got.forEach((i) => {
     if (!i.b) return;
     const key = i.k + i.b;
@@ -33,14 +139,15 @@ function finish() {
     if (!S.idx[key].includes(i.m)) S.idx[key].push(i.m);
   });
   const extra = got.slice(room).reduce((s, i) => s + i.v * 0.4, 0),
-    total = got.reduce((s, i) => s + i.v, 0);
-  catat(got, total - x.bid);
+    total = got.reduce((s, i) => s + i.v, 0),
+    bonus = x.bonus || 0;
+  catat(got, total - x.bid + bonus);
   if (x.bos) S.bos++;
   S.inv.push(...got.slice(0, room));
-  S.cash += Math.round(extra);
+  S.cash += Math.round(extra) + bonus;
   loot = got;
   buka(got);
-  msg = `<b>Menang di ${$(x.bid)}.</b> Total isi ${$(total)}, ${total >= x.bid ? "untung" : "rugi"} ${$(Math.abs(total - x.bid))}. Entri Index baru: ${baru}. Koin +${x.koin}.${extra ? " Gudang penuh, sisanya dijual " + $(extra) + "." : ""}`;
+  msg = `<b>Menang di ${$(x.bid)}.</b> Total isi ${$(total)}, ${total + bonus >= x.bid ? "untung" : "rugi"} ${$(Math.abs(total + bonus - x.bid))}. Entri Index baru: ${baru}. Koin +${x.koin}.${bonus ? " Bonus mode +" + $(bonus) + "." : ""}${x.war?.active ? " ⚔️ Menangi bidding war!" : ""}${extra ? " Gudang penuh, sisanya dijual " + $(extra) + "." : ""}`;
   if (gav.length) {
     msg += ` <b>🔨 Kamu menemukan ${gav[0].n}!</b>`;
     render();
@@ -49,7 +156,7 @@ function finish() {
   scrollTo(0, 0);
 }
 
-function mulai(k, pol) {
+function mulai(k, pol = 0, mode) {
   const v = V[k],
     c = bisaLelang(k, pol);
   if (!c.cukup) {
@@ -59,13 +166,20 @@ function mulai(k, pol) {
     peringatanDana(k, pol, c);
     return;
   }
+  const mKey = mode || (pol == 2 ? "bos" : pol == 1 ? "polisi" : "normal"),
+    M0 = MODE_LELANG[mKey] || MODE_LELANG.normal;
   const fee = c.fee,
     awal = c.awal;
   S.cash -= fee;
   gv = c.g;
-  const items = Array.from({ length: (3 + Math.random() * 4) | 0 }, () =>
-    item(k),
+  const jml =
+    M0.minItems +
+    Math.floor(Math.random() * (M0.maxItems - M0.minItems + 1));
+  const items = Array.from({ length: jml }, (_, idx) =>
+    item(k, idx === 0 ? M0.minR : 0, M0.mut),
   );
+  for (let i = 0; i < M0.extra; i++) items.push(item(k, 0, M0.mut));
+  if (M0.jamin) items.push(item(k, 3, 1.2));
   if (pol == 2) {
     const m = any([5, 6, 7, 15, 16]);
     items.push({
@@ -81,18 +195,36 @@ function mulai(k, pol) {
       i.v *= 3;
       if (Math.random() < 0.35) i.f = 1;
     });
+  // nilai & mutasi khusus mode
+  items.forEach((i) => {
+    if (M0.val !== 1) i.v = Math.max(2, Math.round(i.v * M0.val));
+  });
   if (Math.random() < 0.15)
     items.push({ k, n: "Brankas Terkunci", s: 1, r: 3, m: 0, v: v.base * 8 });
-  const cari = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(
-    (n) => !S.palu.includes(n) && k >= [0, 0, 1, 2, 4, 6, 8, 9, 11, 13][n],
+  const minVenueGavel = [0, 0, 1, 2, 4, 6, 8, 9, 11, 13, 15, 16];
+  const cari = Array.from({ length: GV.length }, (_, n) => n).filter(
+    (n) =>
+      n > 0 &&
+      !S.palu.includes(n) &&
+      k >= (minVenueGavel[n] ?? 1e9),
   );
   if (cari.length && Math.random() < 0.15 * (1 + buff("gavel")) * luck()) {
     const n = any(cari);
     items.push({ k, n: GV[n][0], g: n, r: 4, m: 0, v: v.base * 3 });
   }
   const total = items.reduce((s, i) => s + i.v, 0);
+  const rivals = [
+    ["Bang Jago", "nekat, berani mahal", 0.7, 1.25, 1.1],
+    ["Bu Sari", "pelit, cepat menyerah", 0.35, 0.7, 1.1],
+    ["Koh Aming", "suka menggertak", 0.5, 1.05, 1.35],
+  ].map(([n, s, lo, hi, j]) => ({ n, s, j, max: total * rnd(lo, hi) }));
+  rivals.forEach((r) => (r.max *= 1.15));
+  const warAktif = Math.random() < M0.war;
+  if (warAktif) rivals.forEach((r) => (r.max *= 1.2));
   A = {
-    koin: Math.round((2 + Math.random() * 4 + k) * (1 + buff("koin"))),
+    koin: Math.round(
+      (2 + Math.random() * 4 + k) * (1 + buff("koin")) * M0.koin,
+    ),
     g: gv,
     v:
       pol == 2
@@ -103,15 +235,21 @@ function mulai(k, pol) {
     items,
     bid: awal,
     lead: null,
-    t: 50,
-    rivals: [
-      ["Bang Jago", "nekat, berani mahal", 0.7, 1.25, 1.1],
-      ["Bu Sari", "pelit, cepat menyerah", 0.35, 0.7, 1.1],
-      ["Koh Aming", "suka menggertak", 0.5, 1.05, 1.35],
-    ].map(([n, s, lo, hi, j]) => ({ n, s, j, max: total * rnd(lo, hi) })),
+    t: M0.dur,
+    tMax: M0.dur,
+    mode: mKey,
+    bonus: Math.round(total * M0.bonus),
+    rivals,
+    war: warAktif
+      ? {
+          active: true,
+          target: Math.round(total * rnd(1.08, 1.3)),
+          log: [{ who: "⚔️ Bidding war dimulai!", bid: 0, war: true }],
+        }
+      : { active: false, target: 0, log: [] },
+    lastRival: null,
   };
   A.max = A.bid * 4;
-  A.rivals.forEach((r) => (r.max *= 1.15));
   if (pol == 2) {
     A.bos = 1;
     A.koin += 20;
@@ -127,40 +265,55 @@ setInterval(() => {
       b = document.getElementById("jalan"),
       r = document.getElementById("road");
     if (b) {
-      b.style.width = q + "%";
+      b.style.width = Math.min(100, q) + "%";
       r.style.textAlign = q < 33 ? "right" : q < 66 ? "center" : "left";
     }
     if (q >= 100) {
       const x = trip;
       trip = null;
-      mulai(x.k, x.p);
+      mulai(x.k, x.p, x.mode);
       render();
     }
     return;
   }
   if (!A) return;
-  A.t--;
-  const p = price(1.1),
-    c = A.rivals.filter((r) => r.n != A.lead && r.max >= p);
-  if (c.length && A.t < 45 && Math.random() < (A.t < 12 ? 0.2 : 0.09)) {
+  A.t -= 100;
+  const ticks = Math.max(1, A.tMax / 100),
+    skala = Math.min(2.5, 500 / ticks),
+    left = A.t / A.tMax,
+    p = price(1.1);
+  const c = A.rivals.filter((r) => r.n != A.lead && r.max >= p);
+  if (c.length && left < 0.9 && Math.random() < (left < 0.24 ? 0.2 : 0.09) * skala) {
     const r = any(c);
-    A.bid = Math.min(price(r.j), Math.floor(r.max));
-    A.lead = r.n;
-    A.t = 50;
-    bunyi(150);
-    render();
+    rivalBid(r);
   }
-  if (A.on && A.lead != "Kamu" && A.t < 30) {
+  // bidding war: rival saling menawar lebih agresif sampai target
+  if (A && A.war?.active && A.t > 0 && A.bid < A.war.target * 1.15) {
+    const q = price(1.1),
+      cw = A.rivals.filter((r) => r.n != A.lead && r.max >= q);
+    if (cw.length && Math.random() < Math.min(0.45, 0.1 * skala)) {
+      const r = any(cw);
+      rivalBid(r);
+    }
+  }
+  if (A && A.on && A.lead != "Kamu" && A.t < A.tMax * 0.6) {
     const q = price(1.1);
     if (q <= Math.min(A.max, S.cash)) {
       A.bid = q;
       A.lead = "Kamu";
-      A.t = 50;
+      A.t = A.tMax;
       bunyi(330);
+      if (A.war?.active) {
+        A.war.log.push({ who: "Kamu (otomatis)", bid: q });
+        if (A.war.log.length > 6) A.war.log.shift();
+      }
       render();
     }
   }
+  if (!A) return;
   if (A.t <= 0) return finish();
   const b = document.getElementById("t");
-  if (b) b.style.width = A.t * 2 + "%";
+  if (b) b.style.width = Math.max(0, Math.min(100, (A.t / A.tMax) * 100)) + "%";
+  const tx = document.getElementById("timerTeks");
+  if (tx) tx.textContent = Math.max(0, Math.ceil(A.t / 1000)) + " detik tersisa";
 }, 100);

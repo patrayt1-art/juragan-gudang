@@ -5,7 +5,159 @@
 
 let _simpanStr = "",
   _simpanAt = 0,
-  _simpanOk = true;
+  _simpanOk = true,
+  _bakAt = 0;
+
+// ---- Backup otomatis (ring 5 slot, terpisah dari save utama) ----
+const BAK_TOTAL = 5,
+  BAK_PREFIX = "jg_bak_";
+function bacaBackup(slot) {
+  try {
+    const raw = localStorage.getItem(BAK_PREFIX + slot);
+    if (!raw) return null;
+    const o = JSON.parse(raw);
+    if (!o || typeof o.t !== "number" || typeof o.s !== "string") return null;
+    return o;
+  } catch (e) {
+    return null;
+  }
+}
+function catatBackup(str) {
+  if (typeof str !== "string" || !str || str.length > 500000) return false;
+  try {
+    const o = JSON.parse(str);
+    if (!o || typeof o !== "object" || typeof o.cash !== "number") return false;
+  } catch (e) {
+    return false;
+  }
+  try {
+    for (let i = BAK_TOTAL; i >= 2; i--) {
+      const prev = localStorage.getItem(BAK_PREFIX + (i - 1));
+      if (prev) localStorage.setItem(BAK_PREFIX + i, prev);
+    }
+    localStorage.setItem(
+      BAK_PREFIX + 1,
+      JSON.stringify({ t: Date.now(), s: str }),
+    );
+    _bakAt = Date.now();
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+function daftarBackup() {
+  const out = [];
+  for (let i = 1; i <= BAK_TOTAL; i++) {
+    const b = bacaBackup(i);
+    if (!b) continue;
+    try {
+      const o = JSON.parse(b.s);
+      out.push({
+        slot: i,
+        t: b.t,
+        cash: +o.cash || 0,
+        pres: +o.pres || 0,
+        musLv: +o.musLv || 0,
+      });
+    } catch (e) {}
+  }
+  return out;
+}
+
+// ---- Sinkron opsional (aman tanpa backend / saat offline) ----
+const SYNC_KEY = "jg_sync";
+let _syncInfo = { ok: null, t: 0, msg: "" };
+function bacaSyncCfg() {
+  try {
+    const o = JSON.parse(localStorage.getItem(SYNC_KEY) || "{}");
+    return { url: typeof o.url === "string" ? o.url.slice(0, 300) : "" };
+  } catch (e) {
+    return { url: "" };
+  }
+}
+function tulisSyncCfg(cfg) {
+  try {
+    localStorage.setItem(
+      SYNC_KEY,
+      JSON.stringify({ url: String(cfg.url || "").slice(0, 300) }),
+    );
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+function jamLokal(t = Date.now()) {
+  const j = new Date(t);
+  return (
+    String(j.getHours()).padStart(2, "0") +
+    "." +
+    String(j.getMinutes()).padStart(2, "0") +
+    "." +
+    String(j.getSeconds()).padStart(2, "0")
+  );
+}
+function statusSyncTeks() {
+  const cfg = bacaSyncCfg();
+  if (!cfg.url)
+    return "Sinkron opsional nonaktif — progres tetap aman di perangkat ini (lokal).";
+  if (_syncInfo.t)
+    return (
+      (_syncInfo.ok ? "✓ Sinkron terakhir " : "⚠ Gagal sinkron: ") +
+      _syncInfo.msg +
+      " — data lokal tetap aman."
+    );
+  return "Endpoint tersimpan. Tekan Sinkron sekarang (butuh internet; bila gagal tetap lokal).";
+}
+function perbaruiStatusSync() {
+  const el = document.getElementById("syncStatus");
+  if (el) el.textContent = statusSyncTeks();
+}
+async function sinkronAman(manual = false) {
+  const cfg = bacaSyncCfg();
+  if (!cfg.url) {
+    _syncInfo = { ok: false, t: Date.now(), msg: "tanpa URL (mode lokal)" };
+    if (manual)
+      toast("Sinkron nonaktif: belum ada URL endpoint. Progres tetap aman di perangkat.", "ok");
+    perbaruiStatusSync();
+    return false;
+  }
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    _syncInfo = { ok: false, t: Date.now(), msg: "offline" };
+    if (manual)
+      toast("Kamu sedang offline. Progres tetap aman di perangkat.", "ok");
+    perbaruiStatusSync();
+    return false;
+  }
+  const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = ctl ? setTimeout(() => ctl.abort(), 4000) : 0;
+  try {
+    if (typeof fetch !== "function") throw Error("fetch tidak tersedia");
+    const res = await fetch(cfg.url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ save: S, savedAt: Date.now() }),
+      signal: ctl ? ctl.signal : undefined,
+    });
+    if (!res || !res.ok) throw Error("HTTP " + (res ? res.status : "?"));
+    _syncInfo = { ok: true, t: Date.now(), msg: jamLokal() };
+    if (manual) toast("Sinkron berhasil.", "ok");
+    return true;
+  } catch (e) {
+    const alasan =
+      e && e.name === "AbortError"
+        ? "timeout"
+        : e && e.message
+          ? String(e.message).slice(0, 60)
+          : "server tidak tersedia";
+    _syncInfo = { ok: false, t: Date.now(), msg: alasan };
+    if (manual)
+      toast("Sinkron gagal (" + alasan + "). Progres tetap aman di perangkat.", "ok");
+    return false;
+  } finally {
+    clearTimeout(timer);
+    perbaruiStatusSync();
+  }
+}
 function tandaSimpan(ok = true, alasan = "") {
   const b = document.getElementById("sv");
   if (!b) return;
@@ -36,10 +188,13 @@ function simpan(reason = "") {
     return _simpanOk;
   }
   try {
+    const lama = _simpanStr;
     localStorage.setItem("jg", str);
     _simpanStr = str;
     _simpanAt = Date.now();
     _simpanOk = true;
+    // backup otomatis berkala (paling cepat tiap 60 detik, isi save sebelum ini)
+    if (str !== lama && Date.now() - _bakAt > 60000) catatBackup(lama || str);
     tandaSimpan(true, reason);
     return true;
   } catch (e) {
@@ -128,13 +283,17 @@ function bersihkanSave(o) {
   r.rep = int(o.rep ?? 0, 0, 1e12, "reputasi");
   r.pres = int(o.pres ?? 0, 0, 1000, "prestise");
   r.mute = int(o.mute ?? 0, 0, 1, "suara");
+  r.vib = int(o.vib ?? 1, 0, 1, "getaran");
+  r.theme = int(o.theme ?? 0, 0, 2, "tema");
+  r.musLv = int(o.musLv ?? 0, 0, 10, "level museum");
+  r.pity = int(o.pity ?? 0, 0, 40, "pity gacha");
   r.veh = int(o.veh ?? 0, 0, VH.length - 1, "kendaraan");
   r.koin = fin(o.koin ?? 0, 0, 1e18, "koin");
   r.potT = fin(o.potT ?? 0, 0, 1e16, "ramuan");
   r.bosT = fin(o.bosT ?? 0, 0, 1e16, "timer bos");
   r.bos = int(o.bos ?? 0, 0, 1e9, "bos");
   r.bab = int(o.bab ?? 0, 0, 1000, "bab");
-  r.rev = 2;
+  r.rev = 3;
   if (r.shelf.length > 3 + r.rak * 2) err("etalase melebihi slot");
   if (r.inv.length > 8 + r.truck * 5 + VH[r.veh][3])
     err("gudang melebihi kapasitas");
@@ -204,9 +363,11 @@ function bersihkanSave(o) {
     return true;
   });
   if (balik.length) r.inv.push(...balik);
-  r.museum = arr(o.museum === undefined ? [] : o.museum, 6, "museum").map((x) =>
-    item(x, "museum", false),
-  );
+  r.museum = arr(
+    o.museum === undefined ? [] : o.museum,
+    6 + r.musLv,
+    "museum",
+  ).map((x) => item(x, "museum", false));
   // pesanan kolektor
   if (o.order === undefined || o.order === null) r.order = null;
   else {
@@ -241,6 +402,8 @@ function bersihkanSave(o) {
         err("rekor");
       r.rec.mutN = o.rec.mutN;
     }
+    if (o.rec.palsu !== undefined)
+      r.rec.palsu = int(o.rec.palsu, 0, 1e9, "rekor");
   }
   // pencapaian
   r.ach = {};

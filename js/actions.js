@@ -6,7 +6,7 @@
 function aksi(a, j) {
   if (a == "pamer") {
     const i = S.inv[j];
-    if (!i || i.lk || i.s || i.palsu || i.r <= 2 || S.museum.length >= 6) {
+    if (!i || i.lk || i.s || i.palsu || i.r <= 2 || S.museum.length >= museumCap()) {
       msg = i?.lk
         ? "Barang terkunci tidak bisa dipamerkan."
         : i?.s
@@ -42,9 +42,108 @@ function aksi(a, j) {
     const n = +j;
     if (n === 0 || S.palu.includes(n)) pilih = n;
   }
-  if (a == "gacha" && S.koin >= (j == 10 ? 90 : 10)) {
-    S.koin -= j == 10 ? 90 : 10;
-    putar(+j);
+  if (a == "gacha") {
+    const n = +j === 10 ? 10 : 1,
+      hrg = hargaGacha(n);
+    if (S.koin >= hrg) {
+      S.koin -= hrg;
+      putar(n);
+    } else {
+      msg = "Koin kurang untuk gacha (" + $(hrg) + " koin). Menangkan lelang untuk koin.";
+    }
+  }
+  if (a == "upmus") {
+    if ((S.musLv || 0) >= 10) {
+      msg = "Museum sudah level maksimal (10).";
+    } else {
+      const c = biayaMuseum();
+      if (S.cash < c) {
+        msg = "Uang kurang untuk upgrade museum (" + $(c) + ").";
+      } else {
+        S.cash -= c;
+        S.musLv = (S.musLv || 0) + 1;
+        msg =
+          "🏛️ Museum Lv " +
+          S.musLv +
+          ": kapasitas " +
+          museumCap() +
+          " barang, tiket ×" +
+          museumTiket().toFixed(2) +
+          ", bonus set +" +
+          Math.round(museumSetBonus() * 100) +
+          "%.";
+        bunyi(720, 0.2);
+      }
+    }
+  }
+  if (a == "tema") {
+    S.theme = (S.theme + 1) % 3;
+    applyTheme();
+    msg = "🎨 Tema: " + THEME_N[S.theme] + (S.theme === 0 ? " (ikuti sistem)" : "") + ".";
+  }
+  if (a == "vib") {
+    S.vib = S.vib ? 0 : 1;
+    msg = S.vib ? "📳 Getaran dinyalakan." : "📴 Getaran dimatikan.";
+    if (S.vib) getar(40);
+  }
+  if (a == "backup") {
+    if (catatBackup(JSON.stringify(S))) {
+      msg = "Backup dibuat. Total slot terisi: " + daftarBackup().length + "/5.";
+    } else {
+      msg = "Gagal membuat backup.";
+    }
+  }
+  if (a == "pulihkan") {
+    const slot = +j,
+      b = bacaBackup(slot);
+    if (!b) {
+      msg = "Backup slot " + slot + " tidak ditemukan.";
+      toast(msg, "error");
+      return;
+    }
+    try {
+      const o = JSON.parse(b.s),
+        baru = bersihkanSave(o),
+        sebelum = JSON.stringify(S);
+      S = baru;
+      order();
+      trip = null;
+      A = null;
+      offer = null;
+      loot = [];
+      pilih = 0;
+      gv = 0;
+      iv = 0;
+      batas = 15;
+      catatBackup(sebelum);
+      resetTampilUang();
+      applyTheme();
+      simpan("pulihkan");
+      msg = "Backup slot " + slot + " berhasil dipulihkan.";
+      bunyi(880, 0.2);
+    } catch (e) {
+      msg = "Backup rusak: " + esc(e.message || "tidak valid") + ".";
+      toast(msg, "error");
+    }
+  }
+  if (a == "syncSimpan") {
+    const el = document.getElementById("syncUrl"),
+      url = (el?.value || "").trim();
+    if (url && !/^https?:\/\//i.test(url)) {
+      msg = "URL sinkron harus diawali http:// atau https://.";
+      toast(msg, "error");
+      return;
+    }
+    tulisSyncCfg({ url });
+    msg = url
+      ? "Endpoint sinkron disimpan. Mencoba sinkron…"
+      : "Sinkron dimatikan (tetap lokal).";
+    perbaruiStatusSync();
+    sinkronAman(true);
+  }
+  if (a == "syncUlang") {
+    msg = "Mencoba sinkron ulang…";
+    sinkronAman(true);
   }
   if (a == "pasang") {
     const n = +j,
@@ -102,7 +201,14 @@ function aksi(a, j) {
       msg = EQ[j][0] + " dijual, +" + HJ[t] + " koin.";
     }
   }
-  if (a == "mute") S.mute = S.mute ? 0 : 1;
+  if (a == "rekor") {
+    simpanRekorLokal("manual");
+    msg = "Skor " + skorPemain() + " disimpan ke papan rekor lokal.";
+  }
+  if (a == "mute") {
+    S.mute = S.mute ? 0 : 1;
+    msg = S.mute ? "🔇 Suara dimatikan." : "🔊 Suara dinyalakan.";
+  }
   if (a == "ekspor") {
     try {
       simpan("ekspor");
@@ -131,8 +237,12 @@ function aksi(a, j) {
       if (t.length > 300000 || /[<>]/.test(t))
         throw Error("Isi kode berbahaya atau terlalu besar");
       const o = JSON.parse(t),
-        baru = bersihkanSave(o);
+        baru = bersihkanSave(o),
+        sebelum = JSON.stringify(S);
       S = baru;
+      catatBackup(sebelum);
+      resetTampilUang();
+      applyTheme();
       order();
       trip = null;
       A = null;

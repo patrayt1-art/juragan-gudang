@@ -15,6 +15,42 @@ app.onclick = (e) => {
     }
   }
   if (a == "iv") iv = +j;
+  if (a == "mode") {
+    if ((j == "normal" || j == "cepat" || j == "pekan")) {
+      if (j == "pekan" && !akhirPekan()) {
+        msg = "🎉 Lelang Akhir Pekan hanya buka Sabtu–Minggu.";
+        infoToast(msg, "error");
+        render();
+        return;
+      }
+      modeLelang = j;
+      msg = "🎮 Mode lelang: " + MODE_LELANG[j].n + ". " + MODE_LELANG[j].info;
+    }
+  }
+  if (a == "kilat" || a == "pekan") {
+    const k = +j,
+      mode = a == "pekan" ? "pekan" : "cepat";
+    if (a == "pekan" && !akhirPekan()) {
+      msg = "🎉 Lelang Akhir Pekan hanya buka Sabtu–Minggu.";
+      infoToast(msg, "error");
+      render();
+      return;
+    }
+    const c = bisaLelang(k, 0);
+    if (!c.cukup) {
+      peringatanDana(k, 0, c);
+      return;
+    }
+    loot = [];
+    trip = {
+      k,
+      p: 0,
+      mode,
+      t: 0,
+      d: Math.max(8, Math.round((12 + k * 5) / (1 + S.veh * 0.6))),
+    };
+    scrollTo(0, 0);
+  }
   if (a == "go" || a == "polisi" || a == "bos") {
     const pol = a == "bos" ? 2 : a == "polisi" ? 1 : 0,
       k = +j,
@@ -24,7 +60,8 @@ app.onclick = (e) => {
       return;
     }
     loot = [];
-    trip = { k, p: pol, t: 0, d: Math.round((12 + j * 5) / (1 + S.veh * 0.6)) };
+    trip = { k, p: pol, t: 0, d: Math.max(8, Math.round((12 + k * 5) / (1 + S.veh * 0.6))) };
+    if (a == "go") trip.mode = modeLelang;
     scrollTo(0, 0);
   }
   if (a == "beli" && +j == S.veh + 1 && S.cash >= VH[j][2]) {
@@ -109,9 +146,16 @@ app.onclick = (e) => {
     }
   }
   if (a == "prestige" && worth() >= target()) {
+    // klaim pencapaian lebih dulu agar hadiahnya tidak terpicu ulang setelah reset
+    cek();
+    const p2 = S.pres + 1,
+      mu2 = (p2 >= 3 ? 1.1 : 1) * (p2 >= 5 ? 1.15 : 1),
+      lk2 = (p2 >= 2 ? 0.1 : 0) + (p2 >= 5 ? 0.15 : 0),
+      tp = tierPrestise(),
+      nxt = tp.next;
     dialog(
       "Mulai ulang dengan Prestise?",
-      `Kamu akan mulai dari awal dengan <b>uang $300</b>, tetapi <b>Index, pencapaian, gavel, kendaraan, perlengkapan, koin, rekor, dan bab cerita tetap</b>. Bonus jual permanen menjadi +${25 * (S.pres + 1)}%.`,
+      `Kamu akan mulai dari awal dengan <b>uang $300</b>, tetapi <b>Index, pencapaian, gavel, kendaraan, perlengkapan, koin, rekor, bab cerita, level museum, dan preferensi tetap</b>. Tier sekarang: <b>${tp.n}</b>${nxt ? ` → berikutnya <b>${nxt.n}</b> (${nxt.d})` : " (tier tertinggi)"}. Setelah prestise: bonus jual total +${Math.round(((1 + 0.25 * p2) * mu2 - 1) * 100)}%, ${lk2 ? "bonus luck tier +" + Math.round(lk2 * 100) + "%, " : ""}museum tetap.`,
       [
         ["Ya, Prestise", "prestigeYa"],
         ["Batal", "batalPrestise", "s"],
@@ -120,7 +164,31 @@ app.onclick = (e) => {
     return;
   }
   if (a == "prestigeYa" && worth() >= target()) {
-    const { pres, idx, ach, mile, palu, koin, eq, pakai, rec, bos, bab } = S;
+    const {
+      pres,
+      idx,
+      ach,
+      mile,
+      palu,
+      koin,
+      eq,
+      pakai,
+      rec,
+      bos,
+      bab,
+      musLv,
+      pity,
+      mute,
+      vib,
+      theme,
+      veh,
+      deco,
+      staff,
+      rep,
+      stat,
+    } = S;
+    catatBackup(JSON.stringify(S));
+    simpanRekorLokal("prestise");
     S = {
       ...fresh(),
       pres: pres + 1,
@@ -134,21 +202,46 @@ app.onclick = (e) => {
       rec,
       bos,
       bab,
+      musLv: musLv || 0,
+      pity: pity || 0,
+      mute: mute || 0,
+      vib: vib === undefined ? 1 : vib,
+      theme: theme || 0,
+      veh: veh || 0,
+      deco: deco || 0,
+      staff: staff || 0,
+      rep: rep || 0,
+      stat: { ...fresh().stat, ...(stat || {}) },
     };
+    A = null;
+    trip = null;
     offer = null;
+    loot = [];
+    resetTampilUang();
+    applyTheme();
     order();
+    const tp = tierPrestise();
     msg =
       "✨ Prestise " +
       S.pres +
-      "! Bonus jual +" +
-      25 * S.pres +
+      "! Tier " +
+      tp.n +
+      ": " +
+      tp.d +
+      " Bonus jual total +" +
+      Math.round(((1 + 0.25 * S.pres) * jualTierMu() - 1) * 100) +
       "%, mulai dari awal.";
+    simpanRekorLokal("prestise-baru");
   }
   if (a == "bid" && A && price(+j) <= S.cash) {
     A.bid = price(+j);
     A.lead = "Kamu";
-    A.t = 50;
+    A.t = A.tMax || 50000;
     bunyi(330);
+    if (A.war?.active) {
+      A.war.log.push({ who: "Kamu", bid: A.bid });
+      if (A.war.log.length > 6) A.war.log.shift();
+    }
     if (+j > 1.2) A.rivals.forEach((r) => (r.max *= rnd(0.85, 1)));
   }
   if (a == "skip") {
@@ -272,19 +365,49 @@ app.onclick = (e) => {
     offer = null;
     msg = "Tawaran ditolak.";
   }
-  if (a == "up" && S.cash >= +p) {
-    S.cash -= +p;
-    S[j]++;
-    msg = "Upgrade ditingkatkan.";
+  if (a == "up") {
+    const up = UP.find((u) => u[0] == j);
+    if (!up || typeof S[j] !== "number") {
+      msg = "Upgrade tidak dikenal.";
+      infoToast(msg, "error");
+      render();
+      return;
+    }
+    const biayaUp = up[3] * 4 ** S[j];
+    if (S[j] >= up[4]) {
+      msg = up[1] + " sudah level maksimal.";
+    } else if (S.cash < biayaUp) {
+      msg = "Uang kurang untuk upgrade " + up[1] + " (" + $(biayaUp) + ").";
+    } else {
+      S.cash -= biayaUp;
+      S[j]++;
+      msg =
+        up[1] +
+        " ditingkatkan ke level " +
+        S[j] +
+        "/" +
+        up[4] +
+        ". " +
+        up[2] +
+        (j == "rak" ? " (Etalase " + slots() + " slot)" : j == "truck" ? " (Gudang " + cap() + " slot)" : "") +
+        ".";
+      bunyi(680, 0.15);
+    }
   }
   if (a == "reset") {
     if (!sure) sure = 1;
     else {
       sure = 0;
+      catatBackup(JSON.stringify(S));
+      simpanRekorLokal("reset");
       S = fresh();
       order();
+      A = null;
+      trip = null;
       offer = null;
       loot = [];
+      resetTampilUang();
+      applyTheme();
       view = "lelang";
       msg = "Mulai baru.";
     }

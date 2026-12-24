@@ -325,3 +325,129 @@ textarea {
     font-size: 9.5px;
   }
 }
+
+/* === Upgrade total: bidding war, backup, sinkron, skeleton === */
+.rival-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 2px;
+  border-bottom: 1px dashed var(--line);
+  border-radius: 6px;
+}
+.rival-row:last-child {
+  border-bottom: 0;
+}
+.rival-row.bid-now {
+  animation: bidNaik 0.6s ease-out;
+}
+.rival-bid {
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: var(--acc);
+  color: #17242d;
+  animation: bidPop 0.45s ease-out;
+  white-space: nowrap;
+}
+@keyframes bidNaik {
+  0% {
+    background: #f2b70566;
+    transform: translateX(-5px);
+  }
+  100% {
+    background: transparent;
+    transform: none;
+  }
+}
+@keyframes bidPop {
+  0% {
+    transform: scale(0.65);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.war-box {
+  border-left: 6px solid #e0622a;
+  background: linear-gradient(90deg, #e0622a22, var(--card) 45%);
+}
+.war-log {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+.war-line {
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--bg);
+  animation: warIn 0.35s ease-out both;
+}
+@keyframes warIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.backup-row {
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--line);
+}
+.c input[type="url"] {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  padding: 9px 10px;
+  font-size: 13px;
+  margin: 6px 0;
+}
+.c input[type="url"]:focus-visible {
+  outline: 3px solid #6fc3ff;
+  outline-offset: 2px;
+}
+.skel {
+  padding: 12px 4px;
+}
+.skel-line,
+.skel-card {
+  border-radius: 12px;
+  background: linear-gradient(90deg, #ffffff10 25%, #ffffff30 37%, #ffffff10 63%);
+  background-size: 400% 100%;
+  animation: skelPulse 1.2s ease infinite;
+}
+.skel-line {
+  height: 16px;
+  margin: 8px 0;
+}
+.skel-line.w60 {
+  width: 60%;
+}
+.skel-card {
+  height: 68px;
+  margin: 10px 0;
+}
+@keyframes skelPulse {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
