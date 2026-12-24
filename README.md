@@ -3,6 +3,11 @@
 Game lelang gudang bergaya Indonesia yang berjalan statis di GitHub Pages:
 <https://patrayt1-art.github.io/juragan-gudang/>
 
+- Lelang langsung selesai dan pemain menang begitu tawarannya tidak lagi
+  disanggupi rival (tanpa menunggu timer habis), di semua venue dan mode.
+- Upgrade Etalase (`rak`) bisa sampai level 50 (+2 slot pajangan per level,
+  total maksimal 103 slot); save lama tetap kompatibel.
+
 Tidak ada dependensi eksternal, CDN, atau build step. Cukup buka `index.html`
 (atau sajikan folder ini lewat web server statis).
 
@@ -24,7 +29,7 @@ js/                 script klasik berurutan (bukan ES module)
   ui.js             toast, dialog modal, peringatan dana/gavel, panel pindah
   fx.js             AudioContext, bunyi, efek buka hadiah
   gacha.js          luck, gacha perlengkapan, efek perlengkapan terpasang
-  lelang.js         mesin lelang: mulai, tick timer, selesaikan lelang
+  lelang.js         mesin lelang: mulai, tick timer, menang instan, selesaikan lelang
   toko.js           penjualan, etalase, tick pembeli, cek hadiah
   museum.js         set koleksi, pemasukan museum, tick museum
   misi.js           prestise, bab cerita, filter, lebur, statistik, misi, index

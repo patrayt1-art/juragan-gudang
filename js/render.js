@@ -12,7 +12,7 @@ function render() {
   } else if (A) {
     const md = MODE_LELANG[A.mode] || MODE_LELANG.normal;
     h += `<h2>${A.v.e} ${A.v.n} <small class="pill">${md.n}</small></h2><div class="c" style="border-left:8px solid ${GV[A.g][1]}"><b>🔨 ${GV[A.g][0]}</b><small>${isiGavel(A.g)}</small><small>🪙 ${A.koin} koin di gudang ini • ${md.info}${A.bonus ? " Bonus tunai jika menang: " + $(A.bonus) + "." : ""}</small></div><div class="door">${A.lead ? esc(A.lead) + " memimpin" : "Tawaran awal"}<b>${$(A.bid)}</b></div>${meter((A.t / A.tMax) * 100, "t")}<small id="timerTeks">${Math.max(0, Math.ceil(A.t / 1000))} detik tersisa</small>
-  <div class="row">${btn("bid:1.1", "Tawar " + $(price(1.1)), A.lead == "Kamu" || price(1.1) > S.cash)}${btn("bid:1.35", "Gertak " + $(price(1.35)), A.lead == "Kamu" || price(1.35) > S.cash)}${btn("skip", "Mundur", 0, "s")}</div><div class="c"><b>Tawar otomatis sampai ${$(A.max)}</b><small>Aktif saat sisa waktu ≤60% dan rival memimpin.</small><div class="row">${btn("batas:0.75", "−", 0, "s")}${btn("batas:1.5", "+", 0, "s")}${btn("auto", A.on ? "Matikan" : "Nyalakan")}</div></div>
+  <div class="row">${btn("bid:1.1", "Tawar " + $(price(1.1)), A.lead == "Kamu" || price(1.1) > S.cash)}${btn("bid:1.35", "Gertak " + $(price(1.35)), A.lead == "Kamu" || price(1.35) > S.cash)}${btn("skip", "Mundur", 0, "s")}</div><small>⚡ Tanpa rival yang menawar lagi setelah tawaranmu, lelang langsung selesai dan kamu menang (tanpa menunggu timer habis).</small><div class="c"><b>Tawar otomatis sampai ${$(A.max)}</b><small>Aktif saat sisa waktu ≤60% dan rival memimpin.</small><div class="row">${btn("batas:0.75", "−", 0, "s")}${btn("batas:1.5", "+", 0, "s")}${btn("auto", A.on ? "Matikan" : "Nyalakan")}</div></div>
   ${A.war?.active ? `<div class="c war-box"><b>⚔️ Bidding War!</b><small>Rival saling menawar lebih agresif sampai sekitar ${$(A.war.target)}. Tawaran terbaru:</small><div class="war-log">${A.war.log.slice(-4).map((l, n) => `<div class="war-line" style="animation-delay:${n * 0.05}s">${l.war ? "" : "🔨 "}${esc(l.who)}${l.bid ? " — <b>" + $(l.bid) + "</b>" : ""}</div>`).join("")}</div></div>` : ""}
   <div class="c">${A.rivals.map((r) => {
     const anyar = r.last && r.lastT && Date.now() - r.lastT < 1400;
@@ -151,7 +151,7 @@ function render() {
         UP.map(([id, n, d, c, max]) => {
           const l = S[id],
             p = biayaUpgrade(id);
-          return `<div class="c row"><div><b>${n}</b><small>${d}, level ${l}/${max}${eventDiskon().id == "bengkel" ? " • diskon 20%" : ""}</small></div>${btn("up:" + id + ":" + p, l >= max ? "Penuh" : $(p), l >= max || S.cash < p)}</div>`;
+          return `<div class="c row"><div><b>${n}</b><small>${d}, level ${l}/${max}${id == "rak" ? " • etalase " + slots() + " slot" : ""}${eventDiskon().id == "bengkel" ? " • diskon 20%" : ""}</small></div>${btn("up:" + id + ":" + p, l >= max ? "Penuh" : $(p), l >= max || S.cash < p)}</div>`;
         }).join("") +
         `<div class="c">Daftar mutasi: ${M.slice(1)
           .map((m) => m[0] + " ×" + m[1])

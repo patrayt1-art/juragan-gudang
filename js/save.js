@@ -269,11 +269,15 @@ function bersihkanSave(o) {
   };
   r.cash = fin(o.cash, 0, 1e300, "uang");
   r.inv = arr(o.inv, 300, "gudang").map((x) => item(x, "inv", false));
-  r.shelf = arr(o.shelf === undefined ? [] : o.shelf, 100, "etalase").map((x) =>
+  r.shelf = arr(
+    o.shelf === undefined ? [] : o.shelf,
+    3 + RAK_MAX * RAK_PER_LV,
+    "etalase",
+  ).map((x) =>
     item(x, "shelf", true),
   );
   r.truck = int(o.truck ?? 0, 0, 12, "upgrade rak");
-  r.rak = int(o.rak ?? 0, 0, 10, "upgrade etalase");
+  r.rak = int(o.rak ?? 0, 0, RAK_MAX, "upgrade etalase");
   r.mata = int(o.mata ?? 0, 0, 6, "upgrade mata");
   r.hoki = int(o.hoki ?? 0, 0, 12, "upgrade hoki");
   r.kasir = int(o.kasir ?? 0, 0, 1, "kasir");
@@ -294,7 +298,7 @@ function bersihkanSave(o) {
   r.bos = int(o.bos ?? 0, 0, 1e9, "bos");
   r.bab = int(o.bab ?? 0, 0, 1000, "bab");
   r.rev = 3;
-  if (r.shelf.length > 3 + r.rak * 2) err("etalase melebihi slot");
+  if (r.shelf.length > 3 + r.rak * RAK_PER_LV) err("etalase melebihi slot");
   if (r.inv.length > 8 + r.truck * 5 + VH[r.veh][3])
     err("gudang melebihi kapasitas");
   // index

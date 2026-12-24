@@ -204,12 +204,14 @@ const V = [
     l: names.split(","),
   });
 });
+const RAK_MAX = 50,
+  RAK_PER_LV = 2;
 const UP = [
   ["luck", "Latihan base luck", "+5% base luck", 1000, 20],
   ["truck", "Rak gudang", "Gudang +5 slot", 200, 12],
   ["deco", "Dekorasi toko", "Pembeli bayar +5%", 600, 12],
   ["staff", "Karyawan", "Isi etalase otomatis", 1500, 1],
-  ["rak", "Etalase tambahan", "Pajangan +2", 300, 10],
+  ["rak", "Etalase tambahan", "Pajangan +2", 300, RAK_MAX],
   ["mata", "Mata jeli", "Lihat +1 barang saat lelang", 500, 6],
   ["hoki", "Jimat hoki", "Mutasi bagus lebih sering", 800, 12],
   ["kasir", "Kasir otomatis", "Terima tawaran minimal 90% nilai", 2000, 1],

@@ -7,6 +7,7 @@ app.onclick = (e) => {
   if (!d) return;
   const [a, j, p] = d.split(":"),
     oldMsg = msg;
+  let winTeks = "";
   if (a != "reset") sure = 0;
   if (a == "tab") {
     view = j;
@@ -243,6 +244,7 @@ app.onclick = (e) => {
       if (A.war.log.length > 6) A.war.log.shift();
     }
     if (+j > 1.2) A.rivals.forEach((r) => (r.max *= rnd(0.85, 1)));
+    if (pemainMemimpin()) winTeks = msg;
   }
   if (a == "skip") {
     A = null;
@@ -373,7 +375,7 @@ app.onclick = (e) => {
       render();
       return;
     }
-    const biayaUp = up[3] * 4 ** S[j];
+    const biayaUp = biayaUpgrade(j);
     if (S[j] >= up[4]) {
       msg = up[1] + " sudah level maksimal.";
     } else if (S.cash < biayaUp) {
@@ -415,6 +417,7 @@ app.onclick = (e) => {
   aksi(a, j);
   daily();
   cek();
+  if (winTeks) msg = msg === winTeks ? winTeks : winTeks + " " + msg;
   if (
     msg !== oldMsg &&
     msg &&

@@ -92,6 +92,7 @@ function rivalBid(r, batas = Infinity) {
   const naik = p - A.bid;
   A.bid = p;
   A.lead = r.n;
+  A.balas = 0;
   A.lastRival = r;
   r.last = naik;
   r.lastT = Date.now();
@@ -103,6 +104,32 @@ function rivalBid(r, batas = Infinity) {
   bunyi(150);
   render();
   return true;
+}
+
+const JEDA_BALAS = 900; // ms: rival diberi kesempatan menawar setelah tawaran pemain
+
+// Rival masih sanggup menawar di atas tawaran pemain saat ini?
+function rivalMasihBisa(r) {
+  return (
+    !!A &&
+    !!r &&
+    r.n != A.lead &&
+    Math.min(price(r.j), Math.floor(r.max)) > A.bid
+  );
+}
+
+// Dipanggil tiap pemain jadi pemimpin tawaran (Tawar, Gertak, atau otomatis).
+// Tanpa rival yang sanggup menawar lagi, lelang langsung selesai dan pemain menang.
+function pemainMemimpin() {
+  if (!A || A.lead != "Kamu") return false;
+  A.balas = 0;
+  if (!A.rivals.some(rivalMasihBisa)) {
+    A.instan = 1;
+    finish();
+    return true;
+  }
+  A.balas = Date.now() + JEDA_BALAS;
+  return false;
 }
 
 function finish() {
@@ -147,7 +174,7 @@ function finish() {
   S.cash += Math.round(extra) + bonus;
   loot = got;
   buka(got);
-  msg = `<b>Menang di ${$(x.bid)}.</b> Total isi ${$(total)}, ${total + bonus >= x.bid ? "untung" : "rugi"} ${$(Math.abs(total + bonus - x.bid))}. Entri Index baru: ${baru}. Koin +${x.koin}.${bonus ? " Bonus mode +" + $(bonus) + "." : ""}${x.war?.active ? " ⚔️ Menangi bidding war!" : ""}${extra ? " Gudang penuh, sisanya dijual " + $(extra) + "." : ""}`;
+  msg = `<b>Menang di ${$(x.bid)}.</b>${x.instan ? " <b>⚡ Langsung menang: tidak ada rival yang menawar lagi.</b>" : ""} Total isi ${$(total)}, ${total + bonus >= x.bid ? "untung" : "rugi"} ${$(Math.abs(total + bonus - x.bid))}. Entri Index baru: ${baru}. Koin +${x.koin}.${bonus ? " Bonus mode +" + $(bonus) + "." : ""}${x.war?.active ? " ⚔️ Menangi bidding war!" : ""}${extra ? " Gudang penuh, sisanya dijual " + $(extra) + "." : ""}`;
   if (gav.length) {
     msg += ` <b>🔨 Kamu menemukan ${gav[0].n}!</b>`;
     render();
@@ -235,6 +262,8 @@ function mulai(k, pol = 0, mode) {
     items,
     bid: awal,
     lead: null,
+    balas: 0,
+    instan: 0,
     t: M0.dur,
     tMax: M0.dur,
     mode: mKey,
@@ -282,8 +311,20 @@ setInterval(() => {
     skala = Math.min(2.5, 500 / ticks),
     left = A.t / A.tMax,
     p = price(1.1);
-  const c = A.rivals.filter((r) => r.n != A.lead && r.max >= p);
-  if (c.length && left < 0.9 && Math.random() < (left < 0.24 ? 0.2 : 0.09) * skala) {
+  // Setelah tawaran pemain: jeda balasan rival habis tanpa penantang → langsung menang
+  if (A.lead == "Kamu" && !(A.balas > Date.now())) {
+    A.balas = 0;
+    A.instan = 1;
+    return finish();
+  }
+  const faseBalas = A.lead == "Kamu",
+    c = A.rivals.filter((r) => r.n != A.lead && r.max >= p);
+  if (
+    c.length &&
+    (faseBalas || left < 0.9) &&
+    Math.random() <
+      (faseBalas ? 0.22 : left < 0.24 ? 0.2 : 0.09) * skala
+  ) {
     const r = any(c);
     rivalBid(r);
   }
@@ -307,6 +348,7 @@ setInterval(() => {
         A.war.log.push({ who: "Kamu (otomatis)", bid: q });
         if (A.war.log.length > 6) A.war.log.shift();
       }
+      if (pemainMemimpin()) return;
       render();
     }
   }

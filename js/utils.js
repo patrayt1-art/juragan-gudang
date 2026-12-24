@@ -34,7 +34,7 @@ function pick(ws) {
   return i;
 }
 const cap = () => 8 + S.truck * 5 + VH[S.veh][3],
-  slots = () => 3 + S.rak * 2;
+  slots = () => 3 + S.rak * RAK_PER_LV;
 const nilaiVH = () => VH.slice(1, S.veh + 1).reduce((a, v) => a + v[2], 0),
   jumlah = (a) => a.reduce((t, i) => t + i.v, 0);
 const worth = () =>
