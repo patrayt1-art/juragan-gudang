@@ -1,0 +1,102 @@
+/* BASE
+ * Variabel warna, reset, elemen dasar, tombol, nav, dan layout dasar.
+ */
+:root {
+  box-sizing: border-box;
+  --bg: #dfe6ea;
+  --card: #fff;
+  --ink: #17242d;
+  --mut: #5b6b75;
+  --acc: #f2b705;
+  --door: #3f6c85;
+  padding-top: env(safe-area-inset-top, 0);
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121a20;
+    --card: #1d2931;
+    --ink: #eef3f5;
+    --mut: #9db0bb;
+    --door: #2e5367;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121a20;
+  --card: #1d2931;
+  --ink: #eef3f5;
+  --mut: #9db0bb;
+  --door: #2e5367;
+  color-scheme: dark;
+}
+* {
+  box-sizing: inherit;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    14px/1.4 system-ui,
+    sans-serif;
+}
+main {
+  max-width: 480px;
+  margin: auto;
+  padding: 12px 12px 80px;
+}
+h1 {
+  font-size: 19px;
+  margin: 0;
+}
+h2 {
+  font-size: 16px;
+  margin: 16px 0 6px;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.c {
+  background: var(--card);
+  border-radius: 10px;
+  padding: 8px 10px;
+  margin: 6px 0;
+}
+.c button {
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.g {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.g .c {
+  margin: 0;
+  border-top: 5px solid;
+}
+button {
+  font: inherit;
+  font-weight: 700;
+  border: 0;
+  border-radius: 8px;
+  padding: 9px 12px;
+  background: var(--acc);
+  color: #17242d;
+}
+button.s {
+  background: var(--door);
+  color: #fff;
+}
+button:disabled {
+  opacity: 0.4;
+}
+small {
+  color: var(--mut);
+  display: block;
+}
