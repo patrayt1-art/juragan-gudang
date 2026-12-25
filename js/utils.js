@@ -33,8 +33,8 @@ function pick(ws) {
   while ((r -= ws[i]) > 0) i++;
   return i;
 }
-const cap = () => 8 + S.truck * 5 + VH[S.veh][3],
-  slots = () => 3 + S.rak * RAK_PER_LV;
+const cap = () => 8 + S.truck * 5 + VH[S.veh][3] + skillLv("hemat") * 10,
+  slots = () => 3 + S.rak * RAK_PER_LV + skillLv("hemat") * 5;
 const nilaiVH = () => VH.slice(1, S.veh + 1).reduce((a, v) => a + v[2], 0),
   jumlah = (a) => a.reduce((t, i) => t + i.v, 0);
 const worth = () =>
@@ -49,7 +49,8 @@ const bonus = () =>
     0.05 * S.deco +
     0.03 * (lvl() - 1) +
     (ev() == 1 ? 0.2 : 0) +
-    0.08 * SETS.filter(lengkap).length) *
+    0.08 * SETS.filter(lengkap).length +
+    0.08 * skillLv("nego")) *
   (1 + 0.25 * S.pres) *
   jualTierMu();
 function daily() {
@@ -87,7 +88,7 @@ function item(k, minR = 0, mutBoost = 0) {
 }
 const name = (i) => (i.b ? i.b + (i.m ? " " + M[i.m][0] : "") : i.n);
 const tag = (i) =>
-  `<b style="color:${R[i.r][1]}">${name(i)}</b> <small><i class="pill" style="background:${R[i.r][1]}">${R[i.r][0]}</i>${i.m ? ", ×" + M[i.m][1] : ""}, nilai ${$(i.v)}</small>${i.palsu ? ' <i class="pill bad">PALSU</i>' : ""}${i.lk ? ' <i class="pill lock">TERKUNCI</i>' : ""}${i.s ? ' <i class="pill lock">BRANKAS</i>' : ""}`;
+  `<b style="color:${R[i.r][1]}">${name(i)}</b> <small><i class="pill" style="background:${R[i.r][1]}">${R[i.r][0]}</i>${i.m ? "· ×" + M[i.m][1] + " " : ""}· nilai ${$(i.v)}</small>${i.palsu ? ' <i class="pill bad">PALSU</i>' : ""}${i.lk ? ' <i class="pill lock">TERKUNCI</i>' : ""}${i.s ? ' <i class="pill lock">BRANKAS</i>' : ""}`;
 function order() {
   const k = any(V.map((v, k) => k).filter((k) => worth() >= V[k].need)),
     v = V[k],
@@ -111,9 +112,12 @@ const esc = (x) =>
         c
       ],
   );
-const feeGavel = (v, g) => Math.round(v.start * GV[g][3]);
+const diskonPanitia = () => Math.max(0.5, 1 - 0.05 * skillLv("diskon"));
+const feeGavel = (v, g) => Math.round(v.start * GV[g][3] * diskonPanitia());
 const awalLelang = (v, pol) =>
-  Math.round(v.start * (pol ? pol + 1 : 1) * (ev() == 2 ? 0.7 : 1));
+  Math.round(
+    v.start * (pol ? pol + 1 : 1) * (ev() == 2 ? 0.7 : 1) * diskonPanitia(),
+  );
 const gavelAktif = () => (pilih && S.palu.includes(pilih) ? pilih : 0);
 function bisaLelang(k, pol) {
   const v = V[k],

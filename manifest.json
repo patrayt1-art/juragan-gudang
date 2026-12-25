@@ -1,0 +1,19 @@
+{
+  "name": "Juragan Gudang",
+  "short_name": "JuraganGudang",
+  "description": "Game lelang gudang Indonesia dengan 24 venue, 12 gavel, 30 mutasi, titip lelang, skill prestise, museum, gacha pity, dan mode offline.",
+  "lang": "id",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#121a20",
+  "theme_color": "#17374f",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

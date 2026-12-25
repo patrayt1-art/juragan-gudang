@@ -21,12 +21,15 @@ const SETS = [
   ["Ahli Alkimia", ["17Elixir Merah", "17Elixir Emas", "17Batu Filosof"]],
   ["Bangsawan Naga", ["18Sisik Naga", "18Mahkota Naga", "18Inti Naga"]],
   ["Penjaga Waktu", ["19Jam Kosmik", "19Inti Waktu", "19Kunci Keabadian"]],
+  ["Pelaut Meteor", ["20Batu Meteor", "20Pedang Meteor", "20Inti Supernova"]],
+  ["Penguasa Dimensi", ["21Inti Singularitas", "22Kunci Multiverse", "23Takhta Pencipta"]],
 ];
 const lengkap = (s) => s[1].every((k) => S.idx[k]);
 const museumCap = () => 6 + (S.musLv || 0);
 const museumTiket = () => 1 + 0.12 * (S.musLv || 0);
 const museumSetLengkap = () => SETS.filter(lengkap).length;
 const museumSetBonus = () => 0.05 * museumSetLengkap();
+const museumSkillMu = () => 1 + 0.15 * skillLv("kurator");
 const biayaMuseum = () =>
   Math.round(
     2500 * 4 ** (S.musLv || 0) * (eventDiskon().id === "museum" ? 0.75 : 1),
@@ -55,6 +58,7 @@ const hasil = () => {
       dasar *
         museumTiket() *
         museumTierMu() *
+        museumSkillMu() *
         (1 + museumSetBonus()),
     ),
   );

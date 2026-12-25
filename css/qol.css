@@ -451,3 +451,167 @@ textarea {
     background-position: 0 0;
   }
 }
+
+/* === v4 polish: tabular-nums, taktik, skill tree, buku kas, cari/urut === */
+main {
+  max-width: 540px;
+}
+#cash,
+#worth,
+.door b,
+#timerTeks,
+#timerJual,
+.kas-row b,
+.rival-bid {
+  font-variant-numeric: tabular-nums;
+}
+.sub-tag {
+  color: #ffffffb8 !important;
+  font-size: 11px;
+  font-weight: 600;
+  margin-top: 2px;
+}
+nav {
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-top: 1px solid var(--line);
+}
+.venue-grid {
+  background: repeating-linear-gradient(
+    45deg,
+    #6b8f5a38 0 14px,
+    #6b8f5a1f 14px 28px
+  );
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+.tut-box {
+  border-left: 5px solid #2f7fd1;
+  background: linear-gradient(90deg, #2f7fd118, var(--card) 48%);
+}
+.taktik-box {
+  border-left: 5px solid #3fa864;
+}
+.inv-tools {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 4px;
+}
+.inv-tools input[type="search"],
+.inv-tools select {
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 13.5px;
+}
+.inv-tools input[type="search"] {
+  flex: 1;
+  min-width: 0;
+}
+.inv-tools select {
+  min-width: 118px;
+}
+.inv-tools input:focus-visible,
+.inv-tools select:focus-visible {
+  outline: 3px solid #6fc3ff;
+  outline-offset: 2px;
+}
+.kas-list {
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.kas-row {
+  padding: 4px 0;
+  border-bottom: 1px dashed var(--line);
+  font-size: 12.5px;
+}
+.kas-row:last-child {
+  border-bottom: 0;
+}
+.skill-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+.skill-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.door {
+  position: relative;
+  overflow: hidden;
+  transition:
+    box-shadow 0.2s,
+    border-color 0.2s;
+}
+.door.lead-you {
+  border-bottom-color: #4bc48b;
+  box-shadow: 0 8px 24px #278a5c44;
+}
+.door.is-ice {
+  border-bottom-color: #6fd3ff;
+  box-shadow: 0 8px 24px #3aa0d855;
+}
+.jual-door {
+  background: repeating-linear-gradient(#2c5e4f 0 16px, #0004 16px 19px);
+}
+.shutter-svg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  pointer-events: none;
+  opacity: 0.14;
+}
+.shutter-svg span {
+  height: 2px;
+  background: #fff;
+  display: block;
+}
+.bar.urg {
+  background: linear-gradient(90deg, #e0425a, #ff7c43);
+}
+.bar.ice {
+  background: linear-gradient(90deg, #3aa0d8, #9ee6ff);
+}
+.trip-card {
+  border-left: 5px solid var(--acc);
+}
+.pill.mode-pill {
+  background: var(--door);
+  color: #fff;
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 4px;
+  padding: 2px 9px;
+}
+.idx-venues {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  margin: 8px 0;
+}
+.idx-venues button {
+  padding: 6px 2px;
+  font-size: 18px;
+  min-height: 44px;
+}
+
+

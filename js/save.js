@@ -268,10 +268,10 @@ function bersihkanSave(o) {
     return y;
   };
   r.cash = fin(o.cash, 0, 1e300, "uang");
-  r.inv = arr(o.inv, 300, "gudang").map((x) => item(x, "inv", false));
+  r.inv = arr(o.inv, 350, "gudang").map((x) => item(x, "inv", false));
   r.shelf = arr(
     o.shelf === undefined ? [] : o.shelf,
-    3 + RAK_MAX * RAK_PER_LV,
+    3 + RAK_MAX * RAK_PER_LV + 15,
     "etalase",
   ).map((x) =>
     item(x, "shelf", true),
@@ -297,9 +297,27 @@ function bersihkanSave(o) {
   r.bosT = fin(o.bosT ?? 0, 0, 1e16, "timer bos");
   r.bos = int(o.bos ?? 0, 0, 1e9, "bos");
   r.bab = int(o.bab ?? 0, 0, 1000, "bab");
-  r.rev = 3;
-  if (r.shelf.length > 3 + r.rak * RAK_PER_LV) err("etalase melebihi slot");
-  if (r.inv.length > 8 + r.truck * 5 + VH[r.veh][3])
+  r.rev = 4;
+  // skill tree prestise (validasi lebih awal agar kapasitas gudang/etalase akurat)
+  r.skill = {};
+  if (o.skill !== undefined) {
+    obj(o.skill, "skill prestise");
+    let totalDipakai = 0;
+    for (const [k, val] of Object.entries(o.skill)) {
+      const sk = SKILL_TREE.find((x) => x.id === k);
+      if (!sk) err("skill tidak dikenal");
+      const lv = int(val, 0, sk.max, "level skill");
+      if (lv > 0) {
+        r.skill[k] = lv;
+        totalDipakai += lv;
+      }
+    }
+    if (totalDipakai > r.pres) err("poin skill melebihi prestise");
+  }
+  const hematLv = r.skill.hemat || 0;
+  if (r.shelf.length > 3 + r.rak * RAK_PER_LV + hematLv * 5)
+    err("etalase melebihi slot");
+  if (r.inv.length > 8 + r.truck * 5 + VH[r.veh][3] + hematLv * 10)
     err("gudang melebihi kapasitas");
   // index
   r.idx = {};
@@ -451,6 +469,26 @@ function bersihkanSave(o) {
       }
     }
     r.day = { d: o.day.d, base, got };
+  }
+  // buku kas
+  r.log = [];
+  if (o.log !== undefined) {
+    arr(o.log, 40, "buku kas").forEach((x) => {
+      if (!x || typeof x !== "object" || Array.isArray(x)) return;
+      if (typeof x.v !== "number" || !Number.isFinite(x.v)) return;
+      r.log.push({
+        t: typeof x.t === "number" && Number.isFinite(x.t) ? x.t : Date.now(),
+        k: String(x.k || "umum").slice(0, 14),
+        n: String(x.n || "-").slice(0, 70),
+        v: Math.round(x.v),
+      });
+    });
+    if (r.log.length > 25) r.log.length = 25;
+  }
+  // flag tutorial
+  if (o.tut !== undefined) {
+    if (![0, 1, true, false].includes(o.tut)) err("status tutorial");
+    r.tut = o.tut ? 1 : 0;
   }
   return r;
 }

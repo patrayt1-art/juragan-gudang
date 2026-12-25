@@ -30,17 +30,32 @@ const cerita = () => {
     ? `<div class="c row"><div><b>📖 Bab ${S.bab + 1}: ${c[0]}</b><small>Hadiah ${$(c[2])}</small></div>${btn("bab", "Klaim", !c[1]())}</div>`
     : '<div class="c">👑 Semua bab cerita selesai.</div>';
 };
-const lolos = (i) => (fr < 0 || i.r == fr) && (!fm || i.m > 0);
+const lolos = (i) => {
+  if (fr >= 0 && i.r != fr) return false;
+  if (fm && !(i.m > 0)) return false;
+  const q = (cariInv || "").trim().toLowerCase();
+  if (q && !name(i).toLowerCase().includes(q)) return false;
+  return true;
+};
+const daftarInvTersortir = () => {
+  const arr = S.inv.map((i, idx) => ({ i, idx })).filter((x) => lolos(x.i));
+  if (urutInv === "nilai_hi") arr.sort((a, b) => b.i.v - a.i.v);
+  else if (urutInv === "nilai_lo") arr.sort((a, b) => a.i.v - b.i.v);
+  else if (urutInv === "rarity") arr.sort((a, b) => b.i.r - a.i.r || b.i.v - a.i.v);
+  else if (urutInv === "mutasi") arr.sort((a, b) => M[b.i.m][1] - M[a.i.m][1] || b.i.v - a.i.v);
+  return arr;
+};
 const filter = () =>
-  (S.inv.length > batas
-    ? btn(
-        "lagi",
-        "Tampilkan lebih banyak (" + (S.inv.length - batas) + ")",
-        0,
-        "s",
-      )
-    : "") +
-  `<div class="row" style="justify-content:flex-start;margin:8px 0">${btn("fr:-1", "Semua", 0, fr < 0 ? "" : "s")}${R.map((r, n) => btn("fr:" + n, r[0], 0, fr == n ? "" : "s")).join("")}${btn("fm", fm ? "✔ Hanya mutasi" : "Hanya mutasi", 0, fm ? "" : "s")}</div>`;
+  `<div class="inv-tools"><input id="cariInv" type="search" placeholder="Cari barang di gudang…" aria-label="Cari barang di gudang" value="${esc(cariInv)}"><select id="urutInv" aria-label="Urutkan gudang">${[
+    ["baru", "Terbaru"],
+    ["nilai_hi", "Nilai ↓"],
+    ["nilai_lo", "Nilai ↑"],
+    ["rarity", "Rarity ↓"],
+    ["mutasi", "Mutasi ↓"],
+  ]
+    .map(([v, lb]) => `<option value="${v}"${urutInv === v ? " selected" : ""}>${lb}</option>`)
+    .join("")}</select></div>` +
+  `<div class="row" style="justify-content:flex-start;margin:6px 0">${btn("fr:-1", "Semua", 0, fr < 0 ? "" : "s")}${R.map((r, n) => btn("fr:" + n, r[0], 0, fr == n ? "" : "s")).join("")}${btn("fm", fm ? "✔ Hanya mutasi" : "Hanya mutasi", 0, fm ? "" : "s")}</div>`;
 const naik = (m) =>
   M.map((x, j) => j)
     .filter((j) => M[j][1] >= M[m || 0][1] * 3.5)
@@ -71,10 +86,33 @@ const kartuKol = () =>
     .join(
       ", ",
     )}. Naikkan harganya di etalase. Berganti tiap 2 menit.</small></div>`;
+const kartuSkill = () => {
+  const poin = skillPoin();
+  return `<h2>Skill Prestise (${poin} poin tersedia)</h2><div class="c"><small>Setiap prestise memberi <b>+1 poin skill permanen</b>. Poin tersimpan meski mulai ulang.</small><div class="skill-grid">${SKILL_TREE.map(
+    (sk) => {
+      const lv = skillLv(sk.id);
+      return `<div class="skill-item"><div><b>${sk.ic} ${sk.n}</b> <small>Lv ${lv}/${sk.max}</small><small>${sk.d}</small></div>${btn("skill:" + sk.id, lv >= sk.max ? "Maks" : "+1", lv >= sk.max || poin <= 0, lv >= sk.max ? "s" : "")}</div>`;
+    },
+  ).join("")}</div></div>`;
+};
+function tantanganHarian() {
+  const d = new Date(),
+    seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(),
+    vk = seedSlot(seed + 11) % Math.min(6, V.length),
+    mk = 1 + (seedSlot(seed + 29) % (M.length - 1)),
+    kodeT = "JG-" + seed + "-" + vk + "-" + mk;
+  return { kodeT, v: V[vk], m: M[mk] };
+}
+function kartuSkorTeks() {
+  const th = tantanganHarian(),
+    idxL = V.filter((v, k) => found(k) == v.l.length).length;
+  return `🔨 Juragan Gudang\nSkor: ${skorPemain()} | Net Worth: ${$(worth())}\nPrestise: ${S.pres}× (${tierPrestise().n}) | Menang: ${S.stat.menang}\nIndex: ${idxL}/${V.length} venue lengkap | Museum Lv ${S.musLv || 0}\nTantangan: ${th.kodeT} (${th.v.n} · ${th.m[0]})`;
+}
 const papanRekor = () => {
-  const lb = bacaRekorLokal();
+  const lb = bacaRekorLokal(),
+    th = tantanganHarian();
   return (
-    `<h2>Papan rekor lokal & skor pemain</h2><div class="c"><div class="row"><div><b>Skor kamu sekarang: ${skorPemain()}</b><small>Dihitung dari kekayaan, prestise, index venue, museum, kemenangan, dan pencapaian.</small></div>${btn("rekor", "Simpan skor", 0, "s")}</div>` +
+    `<h2>Papan rekor lokal & tantangan</h2><div class="c"><div class="row"><div><b>Skor kamu sekarang: ${skorPemain()}</b><small>Tantangan hari ini: <b>${th.kodeT}</b> — ${th.v.e} ${th.v.n}, mutasi ${th.m[0]}.</small></div><div class="row">${btn("rekor", "Simpan skor", 0, "s")}${btn("salinSkor", "Salin kartu skor", 0, "s")}</div></div>` +
     (lb.length
       ? lb
           .map(
@@ -113,8 +151,9 @@ const kartuPrestise = () => {
     w = worth(),
     tgt = target();
   return (
-    `<div class="c"><div class="row"><div><b>👑 Prestise ${S.pres} — ${tp.n}</b><small>Skor pemain: ${skorPemain()}</small></div>${btn("prestige", "Prestige", w < tgt)}</div><small>Bonus jual total +${Math.round(((1 + 0.25 * S.pres) * jualTierMu() - 1) * 100)}%, bonus luck tier +${Math.round(luckTier() * 100)}%, museum tier ×${museumTierMu().toFixed(2)}. Target kekayaan prestise berikutnya ${$(tgt)} (sekarang ${$(w)}). ${tp.next ? "Tier berikutnya: <b>" + tp.next.n + "</b> (" + tp.next.min + "× prestise) — " + tp.next.d : "Sudah di tier tertinggi saat ini."}</small>${meter(Math.min(100, (w / tgt) * 100))}<small>Prestise mengulang uang ke $300, tetapi Index, pencapaian, gavel, kendaraan, perlengkapan, koin, rekor, bab cerita, level museum, dan preferensi tetap.</small></div>` +
-    `<div class="c"><b>Tingkatan prestise</b>${TIER_PRESTISE.map((t) => `<div class="row"><small>${t.min === 0 ? "Tanpa prestise" : t.min + "× prestise"} • ${t.n} — ${t.d}</small>${(S.pres || 0) >= t.min ? "<small>✔</small>" : ""}</div>`).join("")}</div>`
+    `<div class="c"><div class="row"><div><b>👑 Prestise ${S.pres} — ${tp.n}</b><small>Skor pemain: ${skorPemain()} · Poin skill: ${skillPoin()}</small></div>${btn("prestige", "Prestige", w < tgt)}</div><small>Bonus jual total +${Math.round(((1 + 0.25 * S.pres) * jualTierMu() - 1) * 100)}%, bonus luck tier +${Math.round(luckTier() * 100)}%, museum tier ×${museumTierMu().toFixed(2)}. Target kekayaan prestise berikutnya ${$(tgt)} (sekarang ${$(w)}). ${tp.next ? "Tier berikutnya: <b>" + tp.next.n + "</b> (" + tp.next.min + "× prestise) — " + tp.next.d : "Sudah di tier tertinggi saat ini."}</small>${meter(Math.min(100, (w / tgt) * 100))}<small>Prestise mengulang uang ke $300 dan memberi +1 poin skill, tetapi Index, pencapaian, gavel, kendaraan, perlengkapan, koin, rekor, bab cerita, level museum, skill, dan preferensi tetap.</small></div>` +
+    `<div class="c"><b>Tingkatan prestise</b>${TIER_PRESTISE.map((t) => `<div class="row"><small>${t.min === 0 ? "Tanpa prestise" : t.min + "× prestise"} • ${t.n} — ${t.d}</small>${(S.pres || 0) >= t.min ? "<small>✔</small>" : ""}</div>`).join("")}</div>` +
+    kartuSkill()
   );
 };
 function catat(got, untung) {

@@ -51,19 +51,43 @@ function kartuPasar() {
   );
 }
 
+function kartuKas() {
+  const log = Array.isArray(S.log) ? S.log : [];
+  if (!log.length) return "";
+  const masuk = log.filter((x) => x.v > 0).reduce((a, x) => a + x.v, 0),
+    keluar = log.filter((x) => x.v < 0).reduce((a, x) => a + x.v, 0),
+    bersih = masuk + keluar;
+  return `<div class="c"><div class="row"><div><b>📒 Buku kas (${log.length} terbaru)</b><small>Masuk <span class="good">+${$(masuk)}</span> · Keluar <span class="warn">−${$(Math.abs(keluar))}</span> · Bersih <b class="${bersih >= 0 ? "good" : "warn"}">${bersih >= 0 ? "+" : "−"}${$(Math.abs(bersih))}</b></small></div>${btn("kasToggle", bukaKas ? "Tutup" : "Lihat", 0, "s")}</div>${
+    bukaKas
+      ? `<div class="kas-list">${log
+          .map(
+            (x) =>
+              `<div class="row kas-row"><small>${esc(x.n)} · ${jamLokal(x.t)}</small><b class="${x.v >= 0 ? "good" : "warn"}">${x.v >= 0 ? "+" : "−"}${$(Math.abs(x.v))}</b></div>`,
+          )
+          .join("")}</div>`
+      : ""
+  }</div>`;
+}
+
 function sell(i, p) {
   if (!i || i.lk || i.s || i.palsu) {
     S.shelf = S.shelf.filter((x) => x !== i);
     return;
   }
-  S.cash += Math.round(p);
+  const got = Math.round(p);
+  S.cash += got;
   S.shelf.splice(S.shelf.indexOf(i), 1);
   S.stat.jual++;
   S.rep++;
+  catatKas("jual", "Etalase: " + name(i), got);
+  sfx("sell");
   if (i.f) {
-    S.cash -= Math.round(p / 2);
+    const pen = Math.round(p / 2);
+    S.cash -= pen;
     S.rep = Math.max(0, S.rep - 4);
+    catatKas("komplain", "Komplain palsu: " + name(i), -pen);
     msg = `Pembeli komplain: ${name(i)} ternyata palsu. Setengah uang dikembalikan, reputasi turun.`;
+    sfx("error");
   }
 }
 function cek() {
@@ -71,6 +95,7 @@ function cek() {
     if (!S.ach[j] && f(S)) {
       S.ach[j] = 1;
       S.cash += c;
+      catatKas("ach", "Pencapaian: " + n, c);
       msg = `🏆 ${n}, hadiah ${$(c)}.`;
     }
   });
@@ -88,9 +113,11 @@ function isi() {
 }
 
 setInterval(() => {
+  const actTag = document.activeElement?.tagName;
+  const mengetik = actTag == "TEXTAREA" || actTag == "INPUT" || actTag == "SELECT";
   if (S.staff && S.inv.length && S.shelf.length < slots()) {
     isi();
-    if (!A && !trip) render();
+    if (!A && !JUAL && !trip && !mengetik) render();
   }
   if (offer || !S.shelf.length || Math.random() < 0.3) return;
   const vip = lvl() > 1 && Math.random() < 0.08,
@@ -115,5 +142,5 @@ setInterval(() => {
     else offer = { i, p: Math.round(will) };
   } else return;
   cek();
-  if (!A && !trip && document.activeElement?.tagName != "TEXTAREA") render();
+  if (!A && !JUAL && !trip && !mengetik) render();
 }, 3000);

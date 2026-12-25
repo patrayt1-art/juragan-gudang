@@ -86,7 +86,7 @@ const MODE_LELANG = {
 };
 
 function rivalBid(r, batas = Infinity) {
-  if (!A || !r) return false;
+  if (!A || !r || Date.now() < (A.freezeT || 0)) return false;
   const p = Math.min(price(r.j), Math.floor(r.max), batas);
   if (p <= A.bid) return false;
   const naik = p - A.bid;
@@ -101,12 +101,65 @@ function rivalBid(r, batas = Infinity) {
     A.war.log.push({ who: r.n, bid: p });
     if (A.war.log.length > 6) A.war.log.shift();
   }
-  bunyi(150);
+  sfx("rival");
   render();
   return true;
 }
 
 const JEDA_BALAS = 900; // ms: rival diberi kesempatan menawar setelah tawaran pemain
+
+// ---- Titip Lelang (Lelang Balik: jual barang ke rival AI) ----
+function mulaiJual(j) {
+  const i = S.inv[j];
+  if (!i || i.lk || i.s || i.palsu || i.r < 2) return false;
+  S.inv.splice(j, 1);
+  const multPasar = bonus() * hargaPasar() * (kol()[1].includes(i.m) ? 1.2 : 1);
+  const nilaiDasar = i.v * Math.max(1, multPasar * 0.75);
+  const acak = [...RIVAL_POOL].sort(() => Math.random() - 0.5).slice(0, 3);
+  JUAL = {
+    item: i,
+    bid: Math.max(1, Math.round(i.v * 0.65)),
+    lead: null,
+    t: 14000,
+    tMax: 14000,
+    log: [],
+    rivals: acak.map(([n, s, lo, hi]) => ({
+      n,
+      s,
+      max: Math.round(nilaiDasar * rnd(lo + 0.35, hi + 0.55)),
+    })),
+  };
+  msg = `📣 Titip lelang dibuka untuk ${name(i)}!`;
+  sfx("bid");
+  return true;
+}
+function selesaiJual(terima = true) {
+  if (!JUAL) return;
+  const x = JUAL;
+  JUAL = null;
+  if (!terima || !x.lead) {
+    S.inv.unshift(x.item);
+    msg = terima
+      ? `Tidak ada penawar untuk ${name(x.item)}, barang kembali ke gudang.`
+      : `Titip lelang ${name(x.item)} dibatalkan, barang kembali ke gudang.`;
+    return;
+  }
+  if (x.item.f) {
+    const net = Math.round(x.bid * 0.25);
+    S.cash += net;
+    S.rep = Math.max(0, S.rep - 4);
+    catatKas("komplain", "Titip lelang palsu: " + name(x.item), net);
+    msg = `⚠ Pembeli sadar ${name(x.item)} palsu! Hanya dibayar ${$(net)}, reputasi turun.`;
+    sfx("error");
+    return;
+  }
+  S.cash += x.bid;
+  S.stat.jual++;
+  S.rep += 2;
+  catatKas("titip", "Titip lelang: " + name(x.item), x.bid);
+  sfx("win");
+  msg = `🎉 ${x.lead} memenangkan ${name(x.item)} seharga ${$(x.bid)}!`;
+}
 
 // Rival masih sanggup menawar di atas tawaran pemain saat ini?
 function rivalMasihBisa(r) {
@@ -165,15 +218,19 @@ function finish() {
     }
     if (!S.idx[key].includes(i.m)) S.idx[key].push(i.m);
   });
-  const extra = got.slice(room).reduce((s, i) => s + i.v * 0.4, 0),
+  const extra = Math.round(got.slice(room).reduce((s, i) => s + i.v * 0.4, 0)),
     total = got.reduce((s, i) => s + i.v, 0),
     bonus = x.bonus || 0;
   catat(got, total - x.bid + bonus);
   if (x.bos) S.bos++;
   S.inv.push(...got.slice(0, room));
-  S.cash += Math.round(extra) + bonus;
+  S.cash += extra + bonus;
+  catatKas("lelang", "Menang " + x.v.n, -x.bid);
+  if (bonus > 0) catatKas("bonus", "Bonus " + MODE_LELANG[x.mode]?.n, bonus);
+  if (extra > 0) catatKas("jual", "Gudang penuh (jual otomatis)", extra);
   loot = got;
   buka(got);
+  if (!got.some((i) => i.r == 5)) sfx("win");
   msg = `<b>Menang di ${$(x.bid)}.</b>${x.instan ? " <b>⚡ Langsung menang: tidak ada rival yang menawar lagi.</b>" : ""} Total isi ${$(total)}, ${total + bonus >= x.bid ? "untung" : "rugi"} ${$(Math.abs(total + bonus - x.bid))}. Entri Index baru: ${baru}. Koin +${x.koin}.${bonus ? " Bonus mode +" + $(bonus) + "." : ""}${x.war?.active ? " ⚔️ Menangi bidding war!" : ""}${extra ? " Gudang penuh, sisanya dijual " + $(extra) + "." : ""}`;
   if (gav.length) {
     msg += ` <b>🔨 Kamu menemukan ${gav[0].n}!</b>`;
@@ -198,6 +255,7 @@ function mulai(k, pol = 0, mode) {
   const fee = c.fee,
     awal = c.awal;
   S.cash -= fee;
+  if (fee > 0) catatKas("gavel", "Sewa " + GV[c.g][0], -fee);
   gv = c.g;
   const jml =
     M0.minItems +
@@ -228,23 +286,21 @@ function mulai(k, pol = 0, mode) {
   });
   if (Math.random() < 0.15)
     items.push({ k, n: "Brankas Terkunci", s: 1, r: 3, m: 0, v: v.base * 8 });
-  const minVenueGavel = [0, 0, 1, 2, 4, 6, 8, 9, 11, 13, 15, 16];
   const cari = Array.from({ length: GV.length }, (_, n) => n).filter(
     (n) =>
       n > 0 &&
       !S.palu.includes(n) &&
-      k >= (minVenueGavel[n] ?? 1e9),
+      k >= (MIN_VENUE_GAVEL[n] ?? 1e9),
   );
   if (cari.length && Math.random() < 0.15 * (1 + buff("gavel")) * luck()) {
     const n = any(cari);
     items.push({ k, n: GV[n][0], g: n, r: 4, m: 0, v: v.base * 3 });
   }
   const total = items.reduce((s, i) => s + i.v, 0);
-  const rivals = [
-    ["Bang Jago", "nekat, berani mahal", 0.7, 1.25, 1.1],
-    ["Bu Sari", "pelit, cepat menyerah", 0.35, 0.7, 1.1],
-    ["Koh Aming", "suka menggertak", 0.5, 1.05, 1.35],
-  ].map(([n, s, lo, hi, j]) => ({ n, s, j, max: total * rnd(lo, hi) }));
+  const rivals = [...RIVAL_POOL]
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 3)
+    .map(([n, s, lo, hi, j]) => ({ n, s, j, max: total * rnd(lo, hi) }));
   rivals.forEach((r) => (r.max *= 1.15));
   const warAktif = Math.random() < M0.war;
   if (warAktif) rivals.forEach((r) => (r.max *= 1.2));
@@ -261,9 +317,13 @@ function mulai(k, pol = 0, mode) {
           : v,
     items,
     bid: awal,
+    awal,
     lead: null,
     balas: 0,
     instan: 0,
+    intip: 0,
+    beku: 0,
+    freezeT: 0,
     t: M0.dur,
     tMax: M0.dur,
     mode: mKey,
@@ -305,36 +365,70 @@ setInterval(() => {
     }
     return;
   }
+  // Tick Titip Lelang (Lelang Balik)
+  if (JUAL) {
+    JUAL.t -= 100;
+    const calon = JUAL.rivals.filter((r) => r.n !== JUAL.lead && r.max > JUAL.bid);
+    if (calon.length && Math.random() < 0.08) {
+      const r = any(calon),
+        step = Math.max(1, Math.round(JUAL.bid * rnd(0.08, 0.16))),
+        baru = Math.min(r.max, JUAL.bid + step);
+      if (baru > JUAL.bid) {
+        JUAL.bid = baru;
+        JUAL.lead = r.n;
+        JUAL.t = Math.min(JUAL.tMax, JUAL.t + 2200);
+        JUAL.log.unshift({ who: r.n, bid: baru });
+        if (JUAL.log.length > 5) JUAL.log.length = 5;
+        sfx("rival");
+        render();
+        return;
+      }
+    }
+    if (JUAL.t <= 0) {
+      selesaiJual(true);
+      infoToast(msg);
+      render();
+      return;
+    }
+    const bj = document.getElementById("tj"),
+      tj = document.getElementById("timerJual");
+    if (bj) bj.style.width = Math.max(0, Math.min(100, (JUAL.t / JUAL.tMax) * 100)) + "%";
+    if (tj) tj.textContent = Math.max(0, Math.ceil(JUAL.t / 1000)) + " detik tersisa";
+    return;
+  }
   if (!A) return;
-  A.t -= 100;
+  const bekuAktif = Date.now() < (A.freezeT || 0);
+  if (!bekuAktif) A.t -= 100;
   const ticks = Math.max(1, A.tMax / 100),
     skala = Math.min(2.5, 500 / ticks),
     left = A.t / A.tMax,
     p = price(1.1);
   // Setelah tawaran pemain: jeda balasan rival habis tanpa penantang → langsung menang
-  if (A.lead == "Kamu" && !(A.balas > Date.now())) {
+  if (!bekuAktif && A.lead == "Kamu" && !(A.balas > Date.now())) {
     A.balas = 0;
     A.instan = 1;
     return finish();
   }
-  const faseBalas = A.lead == "Kamu",
-    c = A.rivals.filter((r) => r.n != A.lead && r.max >= p);
-  if (
-    c.length &&
-    (faseBalas || left < 0.9) &&
-    Math.random() <
-      (faseBalas ? 0.22 : left < 0.24 ? 0.2 : 0.09) * skala
-  ) {
-    const r = any(c);
-    rivalBid(r);
-  }
-  // bidding war: rival saling menawar lebih agresif sampai target
-  if (A && A.war?.active && A.t > 0 && A.bid < A.war.target * 1.15) {
-    const q = price(1.1),
-      cw = A.rivals.filter((r) => r.n != A.lead && r.max >= q);
-    if (cw.length && Math.random() < Math.min(0.45, 0.1 * skala)) {
-      const r = any(cw);
+  if (!bekuAktif) {
+    const faseBalas = A.lead == "Kamu",
+      c = A.rivals.filter((r) => r.n != A.lead && r.max >= p);
+    if (
+      c.length &&
+      (faseBalas || left < 0.9) &&
+      Math.random() <
+        (faseBalas ? 0.22 : left < 0.24 ? 0.2 : 0.09) * skala
+    ) {
+      const r = any(c);
       rivalBid(r);
+    }
+    // bidding war: rival saling menawar lebih agresif sampai target
+    if (A && A.war?.active && A.t > 0 && A.bid < A.war.target * 1.15) {
+      const q = price(1.1),
+        cw = A.rivals.filter((r) => r.n != A.lead && r.max >= q);
+      if (cw.length && Math.random() < Math.min(0.45, 0.1 * skala)) {
+        const r = any(cw);
+        rivalBid(r);
+      }
     }
   }
   if (A && A.on && A.lead != "Kamu" && A.t < A.tMax * 0.6) {
@@ -343,7 +437,7 @@ setInterval(() => {
       A.bid = q;
       A.lead = "Kamu";
       A.t = A.tMax;
-      bunyi(330);
+      sfx("bid");
       if (A.war?.active) {
         A.war.log.push({ who: "Kamu (otomatis)", bid: q });
         if (A.war.log.length > 6) A.war.log.shift();
@@ -355,7 +449,15 @@ setInterval(() => {
   if (!A) return;
   if (A.t <= 0) return finish();
   const b = document.getElementById("t");
-  if (b) b.style.width = Math.max(0, Math.min(100, (A.t / A.tMax) * 100)) + "%";
+  if (b) {
+    const pct = Math.max(0, Math.min(100, (A.t / A.tMax) * 100));
+    b.style.width = pct + "%";
+    b.classList.toggle("urg", pct < 30 && !bekuAktif);
+    b.classList.toggle("ice", bekuAktif);
+  }
   const tx = document.getElementById("timerTeks");
-  if (tx) tx.textContent = Math.max(0, Math.ceil(A.t / 1000)) + " detik tersisa";
+  if (tx)
+    tx.textContent = bekuAktif
+      ? "❄️ Timer dibekukan " + Math.ceil((A.freezeT - Date.now()) / 1000) + " dtk"
+      : Math.max(0, Math.ceil(A.t / 1000)) + " detik tersisa";
 }, 100);

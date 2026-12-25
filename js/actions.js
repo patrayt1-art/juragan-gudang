@@ -28,14 +28,19 @@ function aksi(a, j) {
       total = Math.round(jumlah(jual) * 0.6);
     S.inv = S.inv.filter((i) => !boleh(i, +j));
     S.cash += total;
+    if (total > 0) catatKas("obral", "Obral " + jual.length + " barang", total);
+    sfx("sell");
     msg = jual.length + " barang terjual, dapat " + $(total) + ".";
   }
   if (a == "mile") {
     const t = TG.find((t) => t[0] == j),
       key = iv + "-" + j;
     if (!S.mile[key] && found(iv) * 100 >= V[iv].l.length * t[0]) {
+      const hd = Math.round(V[iv].base * t[1]);
       S.mile[key] = 1;
-      S.cash += V[iv].base * t[1];
+      S.cash += hd;
+      catatKas("index", "Hadiah Index " + V[iv].n + " " + j + "%", hd);
+      sfx("perk");
     }
   }
   if (a == "gavel") {
@@ -49,7 +54,7 @@ function aksi(a, j) {
       S.koin -= hrg;
       putar(n);
     } else {
-      msg = "Koin kurang untuk gacha (" + $(hrg) + " koin). Menangkan lelang untuk koin.";
+      msg = "Koin kurang untuk gacha (" + hrg + " koin). Menangkan lelang untuk koin.";
     }
   }
   if (a == "upmus") {
@@ -62,6 +67,7 @@ function aksi(a, j) {
       } else {
         S.cash -= c;
         S.musLv = (S.musLv || 0) + 1;
+        catatKas("museum", "Upgrade Museum Lv " + S.musLv, -c);
         msg =
           "🏛️ Museum Lv " +
           S.musLv +
@@ -72,7 +78,7 @@ function aksi(a, j) {
           ", bonus set +" +
           Math.round(museumSetBonus() * 100) +
           "%.";
-        bunyi(720, 0.2);
+        sfx("perk");
       }
     }
   }
@@ -208,6 +214,70 @@ function aksi(a, j) {
   if (a == "mute") {
     S.mute = S.mute ? 0 : 1;
     msg = S.mute ? "🔇 Suara dimatikan." : "🔊 Suara dinyalakan.";
+  }
+  if (a == "skill") {
+    const sk = SKILL_TREE.find((x) => x.id === j);
+    if (sk && skillPoin() > 0 && skillLv(sk.id) < sk.max) {
+      S.skill = S.skill || {};
+      S.skill[sk.id] = skillLv(sk.id) + 1;
+      sfx("perk");
+      msg = `✨ ${sk.n} naik ke Lv ${S.skill[sk.id]}/${sk.max} (${sk.d}).`;
+    }
+  }
+  if (a == "kasToggle") bukaKas = bukaKas ? 0 : 1;
+  if (a == "tutTutup") {
+    S.tut = 1;
+    msg = "Selamat berburu harta di gudang!";
+  }
+  if (a == "idxF") idxFilter = ["semua", "ada", "belum"].includes(j) ? j : "semua";
+  if (a == "skipTrip" && trip) {
+    const x = trip;
+    trip = null;
+    mulai(x.k, x.p, x.mode);
+  }
+  if (a == "intip" && A && !A.intip) {
+    const terlihat = 2 + S.mata + skillLv("insting");
+    const biayaIntip = Math.max(5, Math.round((A.awal || A.bid) * 0.12));
+    if (terlihat >= A.items.length) {
+      msg = "Semua barang sudah terlihat dari pintu.";
+    } else if (S.cash < biayaIntip) {
+      msg = "Uang kurang untuk mengintip (" + $(biayaIntip) + ").";
+      sfx("error");
+    } else {
+      S.cash -= biayaIntip;
+      A.intip = 1;
+      catatKas("taktik", "Intip barang lelang", -biayaIntip);
+      sfx("bid");
+      msg = "👁️ Berhasil mengintip +1 barang tambahan di dalam gudang!";
+    }
+  }
+  if (a == "beku" && A && !A.beku) {
+    A.beku = 1;
+    A.freezeT = Date.now() + 4000;
+    sfx("freeze");
+    msg = "❄️ Timer dan rival dibekukan 4 detik!";
+  }
+  if (a == "titip") {
+    if (mulaiJual(+j)) scrollTo(0, 0);
+  }
+  if (a == "ketokJual" && JUAL) {
+    selesaiJual(true);
+  }
+  if (a == "batalJual" && JUAL) {
+    selesaiJual(false);
+  }
+  if (a == "salinSkor") {
+    const teks = kartuSkorTeks();
+    try {
+      navigator.clipboard?.writeText(teks).then(
+        () => toast("Kartu skor disalin! Siap dibagikan.", "ok"),
+        () => dialog("Kartu Skor Kamu", esc(teks), [["Tutup", "tutup"]]),
+      );
+      if (!navigator.clipboard) dialog("Kartu Skor Kamu", esc(teks), [["Tutup", "tutup"]]);
+      msg = "Kartu skor siap dibagikan.";
+    } catch (e) {
+      dialog("Kartu Skor Kamu", esc(teks), [["Tutup", "tutup"]]);
+    }
   }
   if (a == "ekspor") {
     try {

@@ -192,7 +192,12 @@ const V = [
   ["🛸", "Dermaga Alien", 1.5e13, "Kabel Alien,Panel Rusak,Baut Meteor,Antena Bengkok,Kaleng Oksigen,Sekrup Neon,Keping Debu,Kabel Putus,Lampu Ion,Kotak Sinyal,Baterai Plasma,Senter UFO,Piring Logam,Radio Kosmos,Selubung Kaca,Pemindai Sederhana,Kristal Ion,Inti Reaktor,Blaster Mini,Helm Kru,Modul Rusak,Kompas Bintang,Penghasil Cahaya,Sarung Tangan Nebula,Mesin Warp,Chip Kesadaran,Drone Pengintai,Piring Terbang,Roket Ion,Perisai Energi,Mata Laser,Rekaman Bintang,Inti Bintang,Mahkota Alien,Meriam Plasma,Mesin Waktu Mini,Kristal Kehidupan,Helm Komandan,Piring Induk,Bom Anti Materi,Jantung Galaksi,Takhta Alien,Inti Lubang Hitam,Mahkota Kosmik,Data Peradaban,Kunci Dimensi,Bintang Hidup,Obelisk Bintang"],
   ["🧪", "Laboratorium Alkimia", 7e13, "Botol Pecah,Kertas Resep,Arang Sisa,Tabung Kosong,Sendok Logam,Kain Saring,Kayu Bakar,Abu Sisa,Ramuan Hijau,Ramuan Biru,Kaca Ukur,Pembakar Kecil,Buku Resep,Botol Racun,Cairan Lengket,Serbuk Ajaib,Elixir Merah,Batu Filosof,Uap Emas,Masker Gas,Kuali Tua,Bunga Langka,Jamu Kuat,Serbuk Kilau,Elixir Emas,Kristal Alkimia,Katalis Ajaib,Tungku Suci,Ekstrak Naga,Air Kehidupan,Permata Racik,Ramuan Terlarang,Batu Kebijaksanaan,Elixir Abadi,Cawan Suci,Inti Alkimia,Reaktor Emas,Formula Kuno,Permata Pandangan,Panci Kramat,Air Keabadian,Batu Akik Semesta,Elixir Kosmik,Cawan Takdir,Inti Emerald,Formula Penciptaan,Kristal Keabadian,Mahkota Alkimia"],
   ["🏯", "Istana Naga Langit", 3e14, "Genteng Pecah,Papan Nama,Lonceng Retak,Kipas Bambu,Tali Sutra,Lentera Rusak,Bata Merah,Bambu Runcing,Vas Porselen,Sepatu Sutra,Kipas Lipat,Lampu Kertas,Payung Merah,Topeng Bambu,Buku Sejarah,Guci Kecil,Pedang Samurai,Kimono Sutra,Topeng Oni,Gamelan Mini,Keris Naga,Kipas Bulu,Kaligrafi Emas,Hio Harum,Naskah Naga,Pedang Langit,Mahkota Perak,Perisai Bambu,Perahu Kertas,Pilar Giok,Meriam Bambu,Permadani Emas,Sisik Naga,Mahkota Naga,Pedang Naga Langit,Inti Giok,Bulu Merak Emas,Lonceng Kuil,Cermin Ajaib,Tombak Naga,Inti Naga,Takhta Langit,Permata Naga,Hati Naga,Mahkota Kaisar,Naga Emas Mini,Kristal Langit,Gerbang Naga"],
-  ["♾️", "Menara Keabadian", 2e15, "Batu Retak,Serpihan Kaca,Pasir Waktu,Kabel Lama,Roda Gigi,Kunci Karat,Buku Kosong,Lilin Habis,Jam Pasir,Kompas Kuno,Cermin Waktu,Buku Harian,Kunci Perak,Baterai Lama,Roda Kayu,Pena Emas,Batu Waktu,Jam Saku,Peta Bintang,Teropong Kuno,Kunci Gerbang,Prisma Waktu,Buku Ramalan,Lensa Waktu,Kristal Waktu,Mesin Jam,Kubah Bintang,Pedang Waktu,Permata Takdir,Menara Mini,Cermin Takdir,Roda Waktu,Inti Waktu,Jam Kosmik,Mahkota Waktu,Kunci Keabadian,Gerbang Bintang,Bintang Jatuh,Batu Keabadian,Takhta Waktu,Inti Keabadian,Mahkota Semesta,Jam Akhir Zaman,Kunci Semesta,Kristal Takdir,Singgasana Bintang,Hati Semesta,Obor Keabadian"]
+  ["♾️", "Menara Keabadian", 2e15, "Batu Retak,Serpihan Kaca,Pasir Waktu,Kabel Lama,Roda Gigi,Kunci Karat,Buku Kosong,Lilin Habis,Jam Pasir,Kompas Kuno,Cermin Waktu,Buku Harian,Kunci Perak,Baterai Lama,Roda Kayu,Pena Emas,Batu Waktu,Jam Saku,Peta Bintang,Teropong Kuno,Kunci Gerbang,Prisma Waktu,Buku Ramalan,Lensa Waktu,Kristal Waktu,Mesin Jam,Kubah Bintang,Pedang Waktu,Permata Takdir,Menara Mini,Cermin Takdir,Roda Waktu,Inti Waktu,Jam Kosmik,Mahkota Waktu,Kunci Keabadian,Gerbang Bintang,Bintang Jatuh,Batu Keabadian,Takhta Waktu,Inti Keabadian,Mahkota Semesta,Jam Akhir Zaman,Kunci Semesta,Kristal Takdir,Singgasana Bintang,Hati Semesta,Obor Keabadian"],
+  // 4 venue baru wilayah Kosmik (index 20-23) agar semua 4 wilayah penuh 6 venue
+  ["🌠", "Pelabuhan Meteor", 1e16, "Serpihan Batu,Baut Panas,Debu Besi,Kawat Hangus,Kaca Meleleh,Abu Komet,Keping Nikel,Pelat Retak,Batu Meteor,Senter Termal,Peta Lintasan,Tabung Argon,Kompas Gravitasi,Helm Las,Lampu Suar,Kabel Super,Inti Nikel,Prisma Komet,Baterai Gravitasi,Pelindung Termal,Sarung Tangan Api,Jangkar Meteor,Radar Bintang,Botol Plasma,Meriam Komet,Mesin Pendorong,Drone Tambang,Pedang Meteor,Baju Zirah Baja,Lensa Pulsar,Kristal Panas,Kapsul Kargo,Mahkota Meteor,Inti Komet,Reaktor Nikel,Kunci Orbit,Cincin Asteroid,Kapal Perintis,Perisai Komet,Peta Nova,Jantung Meteor,Takhta Bintang,Inti Supernova,Mahkota Nova,Kunci Nebula,Singgasana Komet,Bintang Kembar,Gerbang Meteor"],
+  ["🕳️", "Cakrawala Hitam", 5e16, "Debu Gelap,Kaca Hitam,Kabel Mati,Keping Void,Serpihan Arang,Batu Berat,Cincin Besi,Tali Kusut,Lampu Redup,Jam Melambat,Kompas Gelap,Botol Hampa,Senter Void,Kunci Hitam,Topeng Bayangan,Pita Waktu,Kristal Gelap,Cermin Hampa,Prisma Void,Sabuk Gravitasi,Buku Larangan,Pedang Bayangan,Lensa Gelap,Helm Hampa,Jubah Bayangan,Cawan Hampa,Mesin Gravitasi,Kapsul Gelap,Radar Void,Inti Gelap,Bola Hitam,Kunci Singularitas,Mahkota Void,Tongkat Hampa,Reaktor Hitam,Armor Singularitas,Cincin Event,Pintu Dimensi,Permata Gelap,Pedang Singularitas,Jantung Void,Takhta Gelap,Inti Singularitas,Mahkota Hampa,Kunci Cakrawala,Singgasana Void,Hati Kegelapan,Obor Singularitas"],
+  ["🌀", "Pasar Multiverse", 2.5e17, "Koin Asing,Kertas Kupon,Pita Portal,Kaca Retak,Topi Kusut,Tiket Lama,Kunci Kamar,Kantong Debu,Jam Ganda,Cermin Kembar,Peta Cabang,Kartu Portal,Lampu Kembar,Kompas Cabang,Botol Aneh,Topeng Ganda,Kristal Cabang,Prisma Portal,Tiket Emas,Tas Dimensi,Buku Kembar,Pedang Portal,Kacamata Ganda,Jubah Dimensi,Mesin Portal,Koin Multiverse,Armor Kembar,Cawan Dimensi,Radar Cabang,Bola Portal,Pintu Kembar,Tongkat Multiverse,Mahkota Portal,Kunci Cabang,Reaktor Kembar,Perisai Dimensi,Cincin Multiverse,Kapal Portal,Permata Kembar,Pedang Dimensi,Jantung Portal,Takhta Multiverse,Inti Cabang,Mahkota Dimensi,Kunci Multiverse,Singgasana Portal,Hati Semesta Kembar,Obor Multiverse"],
+  ["👑", "Singgasana Pencipta", 1.5e18, "Batu Awal,Serpihan Cahaya,Pena Kuno,Kertas Pertama,Benih Bintang,Tetes Embun,Pasir Emas,Kawat Cahaya,Lentera Awal,Cermin Murni,Kompas Pencipta,Jam Pertama,Kunci Cahaya,Piala Murni,Topeng Cahaya,Kitab Pertama,Kristal Murni,Prisma Awal,Pedang Cahaya,Perisai Murni,Jubah Cahaya,Buku Penciptaan,Lensa Awal,Cawan Murni,Mahkota Awal,Tongkat Cahaya,Armor Pencipta,Kubah Cahaya,Radar Takdir,Inti Awal,Pintu Cahaya,Roda Penciptaan,Mahkota Pencipta,Kunci Awal,Reaktor Cahaya,Pedang Takdir,Cincin Penciptaan,Kapal Cahaya,Permata Awal,Kitab Takdir,Jantung Cahaya,Takhta Pencipta,Inti Penciptaan,Mahkota Abadi,Kunci Asal,Singgasana Cahaya,Hati Penciptaan,Obor Asal"]
 ].forEach(([e, n, need, names]) => {
   V.push({
     e,
@@ -204,6 +209,23 @@ const V = [
     l: names.split(","),
   });
 });
+const MIN_VENUE_GAVEL = [0, 0, 1, 2, 4, 6, 8, 9, 11, 13, 15, 16];
+const RIVAL_POOL = [
+  ["Bang Jago", "nekat, berani mahal", 0.7, 1.25, 1.1],
+  ["Bu Sari", "pelit, cepat menyerah", 0.35, 0.7, 1.1],
+  ["Koh Aming", "suka menggertak", 0.5, 1.05, 1.35],
+  ["Mbak Citra", "pemburu barang langka", 0.6, 1.18, 1.12],
+  ["Opa Darma", "sabar tapi alot", 0.55, 1.1, 1.08],
+  ["Tuan Viktor", "kolektor kelas berat", 0.72, 1.3, 1.2],
+];
+const SKILL_TREE = [
+  { id: "nego", n: "Negosiator", ic: "🤝", d: "+8% harga jual toko/lv", max: 5 },
+  { id: "insting", n: "Insting Tajam", ic: "👁️", d: "+1 barang terlihat saat lelang/lv", max: 3 },
+  { id: "hoki", n: "Aura Hoki", ic: "🍀", d: "+10% base luck/lv", max: 5 },
+  { id: "diskon", n: "Koneksi Panitia", ic: "🎟️", d: "−5% biaya awal & gavel/lv", max: 5 },
+  { id: "kurator", n: "Kurator Andal", ic: "🏛️", d: "+15% pemasukan museum/lv", max: 5 },
+  { id: "hemat", n: "Manajer Gudang", ic: "📦", d: "+10 slot gudang & +5 etalase/lv", max: 3 },
+];
 const RAK_MAX = 50,
   RAK_PER_LV = 2;
 const UP = [
@@ -265,4 +287,5 @@ const AC = [
   ["Index 16 Venue Lengkap", (s) => V.filter((v, k) => found(k) == v.l.length).length >= 16, 1e13],
   ["Kekayaan Kuadriliun", (s) => worth() >= 1e15, 1e13],
   ["Juragan Abadi", (s) => (s.pres || 0) >= 5 && (s.musLv || 0) >= 5, 5e12],
+  ["Index 24 Venue Lengkap", (s) => V.filter((v, k) => found(k) == v.l.length).length >= 24, 1e17],
 ];

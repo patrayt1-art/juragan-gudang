@@ -16,6 +16,7 @@ const rincian = () => [
   ["Index lengkap", 0.05 * V.filter((v, k) => found(k) == v.l.length).length],
   ["Prestige", 0.2 * S.pres],
   ...(luckTier() ? [["Bonus tier prestise", luckTier()]] : []),
+  ...(skillLv("hoki") ? [["Skill Aura Hoki", 0.1 * skillLv("hoki")]] : []),
   ["Bab cerita", 0.02 * S.bab],
   ["Ramuan", Date.now() < S.potT ? 0.5 : 0],
 ];

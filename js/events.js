@@ -12,8 +12,6 @@ app.onclick = (e) => {
   if (a == "tab") {
     view = j;
     loot = [];
-    if (offer && view != "toko") {
-    }
   }
   if (a == "iv") iv = +j;
   if (a == "mode") {
@@ -54,8 +52,15 @@ app.onclick = (e) => {
   }
   if (a == "go" || a == "polisi" || a == "bos") {
     const pol = a == "bos" ? 2 : a == "polisi" ? 1 : 0,
-      k = +j,
-      c = bisaLelang(k, pol);
+      k = +j;
+    if (a == "go" && modeLelang === "pekan" && !akhirPekan()) {
+      modeLelang = "normal";
+      msg = "🎉 Lelang Akhir Pekan sudah berakhir, dialihkan ke Lelang Biasa.";
+      infoToast(msg, "error");
+      render();
+      return;
+    }
+    const c = bisaLelang(k, pol);
     if (!c.cukup) {
       peringatanDana(k, pol, c);
       return;
@@ -187,6 +192,8 @@ app.onclick = (e) => {
       staff,
       rep,
       stat,
+      skill,
+      tut,
     } = S;
     catatBackup(JSON.stringify(S));
     simpanRekorLokal("prestise");
@@ -213,8 +220,11 @@ app.onclick = (e) => {
       staff: staff || 0,
       rep: rep || 0,
       stat: { ...fresh().stat, ...(stat || {}) },
+      skill: { ...(skill || {}) },
+      tut: tut ? 1 : 0,
     };
     A = null;
+    JUAL = null;
     trip = null;
     offer = null;
     loot = [];
@@ -229,16 +239,17 @@ app.onclick = (e) => {
       tp.n +
       ": " +
       tp.d +
-      " Bonus jual total +" +
+      " +1 poin skill baru. Bonus jual total +" +
       Math.round(((1 + 0.25 * S.pres) * jualTierMu() - 1) * 100) +
       "%, mulai dari awal.";
+    sfx("perk");
     simpanRekorLokal("prestise-baru");
   }
   if (a == "bid" && A && price(+j) <= S.cash) {
     A.bid = price(+j);
     A.lead = "Kamu";
     A.t = A.tMax || 50000;
-    bunyi(330);
+    sfx("bid");
     if (A.war?.active) {
       A.war.log.push({ who: "Kamu", bid: A.bid });
       if (A.war.log.length > 6) A.war.log.shift();
@@ -292,16 +303,23 @@ app.onclick = (e) => {
   }
   if (a == "cepat") {
     const i = S.inv[j];
-    if (!i || i.lk || i.s || i.palsu) return;
-    const it = S.inv.splice(j, 1)[0],
-      got = Math.round(it.v * (it.f ? 0.1 : 0.6));
-    S.cash += got;
-    msg =
-      name(it) +
-      (it.f ? " (ternyata palsu) " : " ") +
-      "dijual cepat, dapat " +
-      $(got) +
-      ".";
+    if (!i || i.lk || i.s) return;
+    const it = S.inv.splice(j, 1)[0];
+    if (it.palsu) {
+      msg = name(it) + " (palsu) dibuang dari gudang.";
+      sfx("click");
+    } else {
+      const got = Math.round(it.v * (it.f ? 0.1 : 0.6));
+      S.cash += got;
+      catatKas("jual", "Jual cepat: " + name(it), got);
+      sfx("sell");
+      msg =
+        name(it) +
+        (it.f ? " (ternyata palsu) " : " ") +
+        "dijual cepat, dapat " +
+        $(got) +
+        ".";
+    }
   }
   if (a == "cuci") {
     const i = S.inv[j];
@@ -346,6 +364,8 @@ app.onclick = (e) => {
       got = Math.round(S.order.p * M[i.m][1]);
     S.cash += got;
     S.stat.kirim++;
+    catatKas("order", "Pesanan: " + name(it), got);
+    sfx("sell");
     msg = "Pesanan terkirim, dapat " + $(got) + ".";
     order();
   }
@@ -383,6 +403,7 @@ app.onclick = (e) => {
     } else {
       S.cash -= biayaUp;
       S[j]++;
+      catatKas("upgrade", up[1] + " Lv " + S[j], -biayaUp);
       msg =
         up[1] +
         " ditingkatkan ke level " +
@@ -393,7 +414,7 @@ app.onclick = (e) => {
         up[2] +
         (j == "rak" ? " (Etalase " + slots() + " slot)" : j == "truck" ? " (Gudang " + cap() + " slot)" : "") +
         ".";
-      bunyi(680, 0.15);
+      sfx("perk");
     }
   }
   if (a == "reset") {
@@ -405,6 +426,7 @@ app.onclick = (e) => {
       S = fresh();
       order();
       A = null;
+      JUAL = null;
       trip = null;
       offer = null;
       loot = [];
@@ -427,6 +449,26 @@ app.onclick = (e) => {
     infoToast(msg);
   render();
 };
+app.addEventListener("input", (e) => {
+  if (e.target && e.target.id === "cariInv") {
+    cariInv = e.target.value;
+    const pos = e.target.selectionStart;
+    render();
+    const el = document.getElementById("cariInv");
+    if (el) {
+      el.focus();
+      try {
+        el.setSelectionRange(pos, pos);
+      } catch (_) {}
+    }
+  }
+});
+app.addEventListener("change", (e) => {
+  if (e.target && e.target.id === "urutInv") {
+    urutInv = e.target.value;
+    render();
+  }
+});
 let modalRoot = document.getElementById("modalRoot");
 modalRoot?.addEventListener("click", (ev) => {
   const t = ev.target.closest("[data-m]");

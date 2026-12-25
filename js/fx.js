@@ -15,24 +15,59 @@ function getar(ms = 25) {
       navigator.vibrate(ms);
   } catch (e) {}
 }
-function bunyi(f, d = 0.09) {
+function nada(f, d = 0.09, tipe = "triangle", vol = 0.09, delay = 0) {
   if (S.mute) return;
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     ac = ac || new AC();
     if (ac.state === "suspended") ac.resume?.();
-    const o = ac.createOscillator(),
+    const t0 = ac.currentTime + delay,
+      o = ac.createOscillator(),
       g = ac.createGain();
-    o.type = "square";
-    o.frequency.value = f;
-    g.gain.setValueAtTime(0.08, ac.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + d);
+    o.type = tipe;
+    o.frequency.setValueAtTime(f, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
     o.connect(g).connect(ac.destination);
-    o.start();
-    o.stop(ac.currentTime + d);
+    o.start(t0);
+    o.stop(t0 + d + 0.02);
   } catch (e) {}
-  getar(20);
+}
+function bunyi(f, d = 0.09) {
+  nada(f, d, "triangle", 0.08, 0);
+  getar(18);
+}
+function sfx(jenis) {
+  if (jenis === "bid") {
+    nada(340, 0.07, "triangle", 0.08, 0);
+    nada(460, 0.09, "sine", 0.07, 0.05);
+    getar(18);
+  } else if (jenis === "rival") {
+    nada(210, 0.08, "sawtooth", 0.04, 0);
+  } else if (jenis === "win") {
+    [523, 659, 784].forEach((f, n) => nada(f, 0.16, "triangle", 0.08, n * 0.07));
+    getar([15, 25, 15]);
+  } else if (jenis === "sell") {
+    nada(740, 0.08, "sine", 0.07, 0);
+    nada(988, 0.14, "sine", 0.07, 0.06);
+    getar(12);
+  } else if (jenis === "freeze") {
+    nada(880, 0.1, "sine", 0.06, 0);
+    nada(660, 0.14, "sine", 0.06, 0.08);
+    nada(1174, 0.18, "sine", 0.05, 0.16);
+    getar(25);
+  } else if (jenis === "perk") {
+    [440, 554, 659, 880].forEach((f, n) => nada(f, 0.14, "triangle", 0.07, n * 0.06));
+    getar(22);
+  } else if (jenis === "error") {
+    nada(165, 0.14, "sawtooth", 0.05, 0);
+    nada(130, 0.16, "sawtooth", 0.05, 0.08);
+    getar(35);
+  } else {
+    bunyi(420, 0.06);
+  }
 }
 
 function resetTampilUang() {

@@ -47,8 +47,30 @@ const fresh = () => ({
   },
   ach: {},
   day: null,
-  rev: 3,
+  skill: {},
+  log: [],
+  tut: 0,
+  rev: 4,
 });
+
+// ---- Skill tree prestise (poin = total prestise - terpakai) ----
+const skillLv = (id) => (S.skill && S.skill[id]) || 0;
+const skillTerpakai = () =>
+  SKILL_TREE.reduce((a, x) => a + skillLv(x.id), 0);
+const skillPoin = () => Math.max(0, (S.pres || 0) - skillTerpakai());
+
+// ---- Buku kas (25 transaksi terakhir) ----
+function catatKas(tipe, ket, nom) {
+  if (!Number.isFinite(nom) || nom === 0) return;
+  if (!Array.isArray(S.log)) S.log = [];
+  S.log.unshift({
+    t: Date.now(),
+    k: String(tipe || "umum").slice(0, 14),
+    n: String(ket || "-").slice(0, 70),
+    v: Math.round(nom),
+  });
+  if (S.log.length > 25) S.log.length = 25;
+}
 
 // ---- Prestise bertingkat (endgame) ----
 const TIER_PRESTISE = [
@@ -160,6 +182,7 @@ try {
 let modeLelang = "normal";
 let view = "lelang",
   A = null,
+  JUAL = null,
   offer = null,
   msg = "Pilih venue untuk mulai menawar.",
   loot = [],
@@ -171,4 +194,8 @@ let kode = "";
 let fr = -1,
   fm = 0,
   wil = 0,
-  batas = 15;
+  batas = 15,
+  cariInv = "",
+  urutInv = "baru",
+  idxFilter = "semua",
+  bukaKas = 0;
